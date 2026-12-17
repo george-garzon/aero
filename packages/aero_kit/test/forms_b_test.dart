@@ -356,6 +356,7 @@ void main() {
       final chipNode = tester.getSemantics(find.text('Lisbon'));
       final actions = chipNode.getSemanticsData().customSemanticsActionIds ?? const [];
       expect(actions, isNotEmpty);
+      // ignore: deprecated_member_use
       tester.binding.pipelineOwner.semanticsOwner!.performAction(chipNode.id, SemanticsAction.customAction, actions.first);
       expect(removed, 2);
       handle.dispose();
@@ -595,6 +596,7 @@ void main() {
       expect(data.label, 'Stay');
       expect(data.value, '3 of 5 stars');
       expect(data.increasedValue, '4 of 5 stars');
+      // ignore: deprecated_member_use
       tester.binding.pipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.increase);
       await tester.pumpAndSettle();
       expect(log, [4]);
