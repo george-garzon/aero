@@ -322,7 +322,7 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
 
         Widget? largeTitle;
         if (large && widget.title != null) {
-          final scale = reduce ? 1.0 : 1 + math.min(stretch / 500, 0.08);
+          final scale = reduce ? 1.0 : 1.0 + math.min(stretch / 500, 0.08);
           Widget t = Text(
             widget.title!,
             maxLines: 1,

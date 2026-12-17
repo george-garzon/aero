@@ -185,7 +185,10 @@ class _AeroMenuListState<T> extends State<AeroMenuList<T>> {
 
   List<AeroMenuEntry<T>> get _items => widget.items;
 
-  bool _enabled(int i) => _items[i] case final AeroMenuItem<T> m when m.enabled;
+  bool _enabled(int i) => switch (_items[i]) {
+        final AeroMenuItem<T> m => m.enabled,
+        _ => false,
+      };
 
   FocusNode _node(int i) => _nodes.putIfAbsent(i, () => FocusNode(debugLabel: 'AeroMenuItem $i'));
   GlobalKey _key(int i) => _keys.putIfAbsent(i, GlobalKey.new);
@@ -597,7 +600,7 @@ class _AeroDropdownState<T> extends State<AeroDropdown<T>> {
                         radius: AeroCorner.token(AeroRadius.xl),
                         padding: AeroInsets.symmetric(horizontal: 14),
                         foreground: AeroColor.foreground,
-                        variants: [AeroVariant.state(AeroState.pressed, AeroStyle(background: AeroColor.subtle))],
+                        variants: [AeroVariant(AeroCondition.pressed, AeroStyle(background: AeroColor.subtle))],
                       )
                     : const AeroStyle(
                         background: AeroColor.subtle,
