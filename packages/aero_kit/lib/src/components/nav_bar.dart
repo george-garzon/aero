@@ -52,12 +52,7 @@ class AeroNavItem<T> {
 /// A prominent action in the middle of an [AeroNavBar], such as "New trip".
 /// It is a button, not a destination: it never becomes the selected item.
 class AeroNavAction {
-  const AeroNavAction({
-    required this.icon,
-    required this.semanticLabel,
-    required this.onPressed,
-    this.haptic = AeroHaptic.light,
-  });
+  const AeroNavAction({required this.icon, required this.semanticLabel, required this.onPressed, this.haptic = AeroHaptic.light});
 
   /// Usually an `Icon`; drawn in the accent's `on` color.
   final Widget icon;
@@ -253,11 +248,10 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
     // Item index (fractional while moving) to slot, skipping the action's slot.
     double slotOf(double p) => action == null ? p : p + (p - (half - 1)).clamp(0.0, 1.0);
 
-    Widget bar = LayoutBuilder(builder: (context, constraints) {
-      final itemW = constraints.maxWidth / slots;
-      return SizedBox(
-        height: AeroNavBar.barHeight,
-        child: Stack(
+    Widget bar = LayoutBuilder(
+      builder: (context, constraints) {
+        final itemW = constraints.maxWidth / slots;
+        final tabs = Stack(
           children: [
             // The selection pill. It stretches with its speed, like a drop.
             AnimatedBuilder(
@@ -285,7 +279,9 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
             Row(
               children: [
                 for (var i = 0; i < n; i++) ...[
-                  if (action != null && i == half) Expanded(child: _CenterButton(action: action)),
+                  // The action's slot; the button itself sits outside the
+                  // tab bar's semantics node, whose children must all be tabs.
+                  if (action != null && i == half) const Spacer(),
                   Expanded(
                     child: _NavButton(
                       item: widget.items[i],
@@ -299,16 +295,32 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
               ],
             ),
           ],
-        ),
-      );
-    });
-
-    bar = Semantics(
-      container: true,
-      role: SemanticsRole.tabBar,
-      label: widget.semanticLabel,
-      explicitChildNodes: true,
-      child: bar,
+        );
+        return SizedBox(
+          height: AeroNavBar.barHeight,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Semantics(
+                  container: true,
+                  role: SemanticsRole.tabBar,
+                  label: widget.semanticLabel,
+                  explicitChildNodes: true,
+                  child: tabs,
+                ),
+              ),
+              if (action != null)
+                Positioned(
+                  left: (rtl ? slots - 1 - half : half) * itemW,
+                  width: itemW,
+                  top: 0,
+                  bottom: 0,
+                  child: _CenterButton(action: action),
+                ),
+            ],
+          ),
+        );
+      },
     );
 
     // Arrow keys move between destinations once one has focus.
@@ -359,7 +371,9 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
           padding: EdgeInsets.only(bottom: safe),
           child: DecoratedBox(
             position: DecorationPosition.foreground,
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border, width: 0.5))),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: c.border, width: 0.5)),
+            ),
             child: bar,
           ),
         ),
@@ -405,11 +419,7 @@ class _CenterButton extends StatelessWidget {
           child: Container(
             width: d,
             height: d,
-            decoration: BoxDecoration(
-              color: c.accent,
-              shape: BoxShape.circle,
-              boxShadow: theme.shadow(AeroElevation.md),
-            ),
+            decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, boxShadow: theme.shadow(AeroElevation.md)),
             child: Center(
               child: IconTheme.merge(
                 data: IconThemeData(color: c.onAccent, size: 24),
@@ -424,13 +434,7 @@ class _CenterButton extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({
-    required this.item,
-    required this.selected,
-    required this.enabled,
-    required this.showLabel,
-    required this.onTap,
-  });
+  const _NavButton({required this.item, required this.selected, required this.enabled, required this.showLabel, required this.onTap});
 
   final AeroNavItem<Object?> item;
   final bool selected;
@@ -450,19 +454,20 @@ class _NavButton extends StatelessWidget {
     final numeric = item.badge == null ? null : int.tryParse(item.badge!);
     final Widget? badge = item.badge != null
         ? (numeric != null && numeric >= 0
-            ? AeroBadge.count(numeric, size: AeroBadgeSize.sm, style: rim)
-            : AeroBadge(item.badge!, size: AeroBadgeSize.sm, style: AeroBadge.solidStyle(AeroBadgeVariant.destructive).merge(rim)))
+              ? AeroBadge.count(numeric, size: AeroBadgeSize.sm, style: rim)
+              : AeroBadge(item.badge!, size: AeroBadgeSize.sm, style: AeroBadge.solidStyle(AeroBadgeVariant.destructive).merge(rim)))
         : hasCount
-            ? AeroBadge.count(item.badgeCount!, size: AeroBadgeSize.sm, style: rim)
-            : item.dot
-                ? const AeroBadge.dot(size: AeroBadgeSize.sm, style: rim)
-                : null;
-    final spoken = item.badge ??
+        ? AeroBadge.count(item.badgeCount!, size: AeroBadgeSize.sm, style: rim)
+        : item.dot
+        ? const AeroBadge.dot(size: AeroBadgeSize.sm, style: rim)
+        : null;
+    final spoken =
+        item.badge ??
         (hasCount
             ? (item.badgeCount! > 99 ? '99+' : '${item.badgeCount}')
             : item.dot
-                ? 'new'
-                : null);
+            ? 'new'
+            : null);
 
     final icon = Stack(
       clipBehavior: Clip.none,

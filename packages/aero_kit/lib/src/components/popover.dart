@@ -158,8 +158,9 @@ AeroAnchoredPlacement aeroPlaceAnchored({
 /// (by default the root of the nearest navigator's overlay).
 Rect aeroAnchorRect(BuildContext anchor, {RenderObject? ancestor}) {
   final box = anchor.findRenderObject() as RenderBox?;
-  if (box == null || !box.hasSize) return Rect.zero;
+  if (box == null || !box.attached || !box.hasSize) return Rect.zero;
   final target = ancestor ?? Navigator.maybeOf(anchor)?.overlay?.context.findRenderObject();
+  if (target != null && !target.attached) return Rect.zero;
   return MatrixUtils.transformRect(box.getTransformTo(target), Offset.zero & box.size);
 }
 
@@ -202,7 +203,7 @@ class AeroAnchoredLayout extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) {
     final media = MediaQuery.maybeOf(context);
-    return _RenderAeroAnchored(
+    return RenderAeroAnchored(
       anchor: anchor,
       placement: placement,
       gap: gap,
@@ -217,7 +218,7 @@ class AeroAnchoredLayout extends SingleChildRenderObjectWidget {
   }
 
   @override
-  void updateRenderObject(BuildContext context, _RenderAeroAnchored renderObject) {
+  void updateRenderObject(BuildContext context, RenderAeroAnchored renderObject) {
     final media = MediaQuery.maybeOf(context);
     renderObject
       ..anchor = anchor
@@ -233,8 +234,12 @@ class AeroAnchoredLayout extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderAeroAnchored extends RenderShiftedBox {
-  _RenderAeroAnchored({
+/// The render object of [AeroAnchoredLayout].
+class RenderAeroAnchored extends RenderShiftedBox {
+  // Plain parameters, not private initializing formals: installs may target
+  // an older Dart than this repo.
+  // ignore_for_file: prefer_initializing_formals
+  RenderAeroAnchored({
     required Rect anchor,
     required AeroPlacement placement,
     required double gap,

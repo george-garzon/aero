@@ -6,6 +6,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/primitives.dart';
+import '../core/style.dart';
 import '../core/theme.dart';
 
 /// How a skeleton shows that it is loading.
@@ -48,55 +50,60 @@ class AeroSkeleton extends StatefulWidget {
     this.radius,
     this.onGlass = false,
     this.animation = AeroSkeletonAnimation.shimmer,
-  })  : _circle = false,
-        _preset = null,
-        _lines = 0,
-        _media = false;
+    this.className,
+    this.style,
+  }) : _circle = false,
+       _preset = null,
+       _lines = 0,
+       _media = false;
 
   const AeroSkeleton.circle({
     super.key,
     required double size,
     this.onGlass = false,
     this.animation = AeroSkeletonAnimation.shimmer,
-  })  : width = size,
-        height = size,
-        radius = null,
-        _circle = true,
-        _preset = null,
-        _lines = 0,
-        _media = false;
+    this.className,
+    this.style,
+  }) : width = size,
+       height = size,
+       radius = null,
+       _circle = true,
+       _preset = null,
+       _lines = 0,
+       _media = false;
 
   /// A list row: a 44 avatar circle (unless [avatar] is false) and [lines]
   /// short lines of text, the first one bolder.
   const AeroSkeleton.listTile({
     super.key,
     bool avatar = true,
-    int lines = 2,
+    this._lines = 2,
     this.onGlass = false,
     this.animation = AeroSkeletonAnimation.shimmer,
-  })  : width = null,
-        height = 0,
-        radius = null,
-        _circle = avatar,
-        _preset = _Preset.listTile,
-        _lines = lines,
-        _media = false;
+    this.className,
+    this.style,
+  }) : width = null,
+       height = 0,
+       radius = null,
+       _circle = avatar,
+       _preset = _Preset.listTile,
+       _media = false;
 
   /// A card's content: a 16:9 media block (unless [media] is false), a title
   /// line and [lines] lines of body text. Put it inside an `AeroCard`.
   const AeroSkeleton.card({
     super.key,
-    bool media = true,
-    int lines = 2,
+    this._media = true,
+    this._lines = 2,
     this.onGlass = false,
     this.animation = AeroSkeletonAnimation.shimmer,
-  })  : width = null,
-        height = 0,
-        radius = null,
-        _circle = false,
-        _preset = _Preset.card,
-        _lines = lines,
-        _media = media;
+    this.className,
+    this.style,
+  }) : width = null,
+       height = 0,
+       radius = null,
+       _circle = false,
+       _preset = _Preset.card;
 
   /// `null` fills the available width.
   final double? width;
@@ -110,6 +117,14 @@ class AeroSkeleton extends StatefulWidget {
 
   /// `shimmer` (default) or `pulse`.
   final AeroSkeletonAnimation animation;
+
+  /// Utilities over the defaults. On a single shape: `w-*`, `h-*`,
+  /// `rounded-*`, `bg-*` (the base fill) and `m-*`. On a preset they style
+  /// a box around it (`p-4 bg-surface rounded-2xl`).
+  final String? className;
+
+  /// A typed style applied after [className].
+  final AeroStyle? style;
 
   final bool _circle;
   final _Preset? _preset;
@@ -153,59 +168,72 @@ class _AeroSkeletonState extends State<AeroSkeleton> with SingleTickerProviderSt
     final text = AeroSkeletonText(lines: widget._lines, onGlass: widget.onGlass, animation: widget.animation);
     return switch (preset) {
       _Preset.listTile => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            spacing: 12,
-            children: [
-              if (widget._circle) _bone(height: 44, circle: true),
-              Expanded(
-                child: LayoutBuilder(builder: (context, constraints) {
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          spacing: 12,
+          children: [
+            if (widget._circle) _bone(height: 44, circle: true),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
                   final w = constraints.hasBoundedWidth ? constraints.maxWidth : 240.0;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     spacing: 8,
                     children: [
-                      for (var i = 0; i < widget._lines; i++)
-                        _bone(width: w * (i == 0 ? 0.55 : 0.85), height: i == 0 ? 14 : 12, radius: 6),
+                      for (var i = 0; i < widget._lines; i++) _bone(width: w * (i == 0 ? 0.55 : 0.85), height: i == 0 ? 14 : 12, radius: 6),
                     ],
                   );
-                }),
+                },
               ),
-            ],
-          ),
-        ),
-      _Preset.card => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            if (widget._media)
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: LayoutBuilder(
-                  builder: (context, c) => _bone(height: c.maxHeight, radius: AeroTheme.of(context).radii.lg),
-                ),
-              ),
-            LayoutBuilder(builder: (context, c) {
-              final w = c.hasBoundedWidth ? c.maxWidth : 240.0;
-              return Align(alignment: AlignmentDirectional.centerStart, child: _bone(width: w * 0.6, height: 18, radius: 9));
-            }),
-            if (widget._lines > 0) text,
+            ),
           ],
         ),
+      ),
+      _Preset.card => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          if (widget._media)
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: LayoutBuilder(
+                builder: (context, c) => _bone(height: c.maxHeight, radius: AeroTheme.of(context).radii.lg),
+              ),
+            ),
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = c.hasBoundedWidth ? c.maxWidth : 240.0;
+              return Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _bone(width: w * 0.6, height: 18, radius: 9),
+              );
+            },
+          ),
+          if (widget._lines > 0) text,
+        ],
+      ),
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final styled = widget.className != null || widget.style != null;
+    final s = styled ? resolveAeroStyle(context, className: widget.className, style: widget.style) : AeroStyle.empty;
     final preset = widget._preset;
-    if (preset != null) return ExcludeSemantics(child: _preset(preset));
+    if (preset != null) {
+      final body = _preset(preset);
+      return ExcludeSemantics(child: styled ? buildAeroBox(context, s, child: body) : body);
+    }
 
     final theme = AeroTheme.of(context);
     final c = theme.colors;
-    final radius = widget._circle ? widget.height / 2 : (widget.radius ?? theme.radii.md);
-    final Color base;
+    final height = s.height ?? widget.height;
+    final width = s.width ?? widget.width;
+    final radius = widget._circle ? height / 2 : (s.radius?.resolve(theme.radii) ?? widget.radius ?? theme.radii.md);
+    Color base;
     final Color highlight;
     if (widget.onGlass) {
       base = c.foreground.withValues(alpha: theme.isDark ? 0.12 : 0.09);
@@ -214,25 +242,27 @@ class _AeroSkeletonState extends State<AeroSkeleton> with SingleTickerProviderSt
       base = c.subtle;
       highlight = theme.isDark ? c.foreground.withValues(alpha: 0.07) : c.surface.withValues(alpha: 0.75);
     }
-    return ExcludeSemantics(
-      child: RepaintBoundary(
-        child: SizedBox(
-          width: widget.width ?? double.infinity,
-          height: widget.height,
-          child: CustomPaint(
-            painter: _SkeletonPainter(
-              repaint: _tick,
-              animate: !aeroReduceMotion(context),
-              pulse: widget.animation == AeroSkeletonAnimation.pulse,
-              rtl: Directionality.of(context) == TextDirection.rtl,
-              base: base,
-              highlight: highlight,
-              radius: radius,
-            ),
+    if (s.background != null) base = s.background!.resolve(c);
+    Widget bone = RepaintBoundary(
+      child: SizedBox(
+        width: width ?? double.infinity,
+        height: height,
+        child: CustomPaint(
+          painter: _SkeletonPainter(
+            repaint: _tick,
+            animate: !aeroReduceMotion(context),
+            pulse: widget.animation == AeroSkeletonAnimation.pulse,
+            rtl: Directionality.of(context) == TextDirection.rtl,
+            base: base,
+            highlight: highlight,
+            radius: radius,
           ),
         ),
       ),
     );
+    final margin = s.margin?.resolve();
+    if (margin != null) bone = Padding(padding: margin, child: bone);
+    return ExcludeSemantics(child: bone);
   }
 }
 
@@ -304,6 +334,8 @@ class AeroSkeletonText extends StatelessWidget {
     this.lastLineFactor = 0.6,
     this.onGlass = false,
     this.animation = AeroSkeletonAnimation.shimmer,
+    this.className,
+    this.style,
   });
 
   final int lines;
@@ -319,25 +351,47 @@ class AeroSkeletonText extends StatelessWidget {
   /// As on [AeroSkeleton].
   final AeroSkeletonAnimation animation;
 
+  /// Utilities for a box around the lines (`p-4`, `w-48`).
+  final String? className;
+
+  /// A typed style applied after [className].
+  final AeroStyle? style;
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final w = constraints.hasBoundedWidth ? constraints.maxWidth : 240.0;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        spacing: gap,
-        children: [
-          for (var i = 0; i < lines; i++)
-            AeroSkeleton(
-              width: i == lines - 1 && lines > 1 ? w * lastLineFactor : w,
-              height: lineHeight,
-              radius: lineHeight / 2,
-              onGlass: onGlass,
-              animation: animation,
-            ),
-        ],
+    if (className != null || style != null) {
+      return buildAeroBox(
+        context,
+        resolveAeroStyle(context, className: className, style: style),
+        child: AeroSkeletonText(
+          lines: lines,
+          lineHeight: lineHeight,
+          gap: gap,
+          lastLineFactor: lastLineFactor,
+          onGlass: onGlass,
+          animation: animation,
+        ),
       );
-    });
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.hasBoundedWidth ? constraints.maxWidth : 240.0;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: gap,
+          children: [
+            for (var i = 0; i < lines; i++)
+              AeroSkeleton(
+                width: i == lines - 1 && lines > 1 ? w * lastLineFactor : w,
+                height: lineHeight,
+                radius: lineHeight / 2,
+                onGlass: onGlass,
+                animation: animation,
+              ),
+          ],
+        );
+      },
+    );
   }
 }

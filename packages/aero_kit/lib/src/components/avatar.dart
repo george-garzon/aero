@@ -260,6 +260,8 @@ class AeroAvatarGroup extends StatelessWidget {
     this.size = AeroAvatarSize.md,
     this.shape = AeroAvatarShape.circle,
     this.semanticLabel,
+    this.className,
+    this.style,
   }) : assert(max > 0);
 
   /// Usually [AeroAvatar]s.
@@ -280,6 +282,11 @@ class AeroAvatarGroup extends StatelessWidget {
 
   /// Read before the avatars, e.g. "Travelling with".
   final String? semanticLabel;
+
+  /// Utility classes for the group's container. Component defaults <
+  /// [className] < [style].
+  final String? className;
+  final AeroStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -331,7 +338,7 @@ class AeroAvatarGroup extends StatelessWidget {
 
     final full = d + cut * 2;
     final o = (overlap ?? d * 0.3).clamp(0.0, full - 1);
-    return Semantics(
+    final row = Semantics(
       container: true,
       label: semanticLabel,
       child: Row(
@@ -344,5 +351,7 @@ class AeroAvatarGroup extends StatelessWidget {
         ],
       ),
     );
+    if ((className == null || className!.isEmpty) && style == null) return row;
+    return buildAeroBox(context, resolveAeroStyle(context, className: className, style: style), child: row);
   }
 }

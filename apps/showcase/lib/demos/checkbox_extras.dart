@@ -1,7 +1,8 @@
 import 'package:aero_kit/aero_kit.dart';
 import 'package:flutter/widgets.dart';
 
-/// Trip extras: each row is one target; the total counts to its new value.
+/// Trip extras: each row is one target; "All extras" is mixed while only some
+/// are picked; the total counts to its new value.
 class CheckboxExtrasDemo extends StatefulWidget {
   const CheckboxExtrasDemo({super.key});
 
@@ -25,6 +26,13 @@ class _CheckboxExtrasDemoState extends State<CheckboxExtrasDemo> {
       child: AeroBox(
         className: 'gap-2',
         children: [
+          AeroCheckbox(
+            tristate: true,
+            value: picked.isEmpty ? false : (picked.length == extras.length ? true : null),
+            label: 'All extras',
+            onChanged: (all) => setState(() => all ? picked.addAll([for (var i = 0; i < extras.length; i++) i]) : picked.clear()),
+          ),
+          const AeroBox(className: 'h-px w-full bg-border'),
           for (var i = 0; i < extras.length; i++)
             AeroCheckbox(
               value: picked.contains(i),

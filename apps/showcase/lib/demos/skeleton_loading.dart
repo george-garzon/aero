@@ -66,21 +66,11 @@ class _Placeholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The list-row preset: an avatar circle and two lines.
     return const AeroBox(
       className: 'gap-4',
       children: [
-        AeroBox(
-          className: 'row items-center gap-3',
-          children: [
-            AeroSkeleton.circle(size: 44),
-            Expanded(
-              child: AeroBox(className: 'gap-2', children: [
-                AeroSkeleton(width: 140, height: 14),
-                AeroSkeleton(width: 90, height: 12),
-              ]),
-            ),
-          ],
-        ),
+        AeroSkeleton.listTile(),
         AeroSkeletonText(lines: 2),
       ],
     );

@@ -2,7 +2,8 @@ import 'package:aero_kit/aero_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// A sign-in form that validates on submit, and a search field.
+/// A sign-in form that validates on submit (with a password you can reveal),
+/// and a search field.
 class InputFormDemo extends StatefulWidget {
   const InputFormDemo({super.key});
 
@@ -52,6 +53,7 @@ class _InputFormDemoState extends State<InputFormDemo> {
             AeroInput(
               label: 'Password',
               obscureText: true,
+              revealable: true,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
               onSubmitted: (_) => submit(),

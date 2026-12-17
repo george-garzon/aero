@@ -9,6 +9,8 @@ import 'package:flutter/widgets.dart';
 
 import '../core/glass.dart';
 import '../core/motion.dart';
+import '../core/primitives.dart';
+import '../core/style.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
 
@@ -35,6 +37,75 @@ class AeroSheetDetent {
   int get hashCode => fraction.hashCode;
 }
 
+/// Drives an open sheet from code: move it between detents or close it.
+///
+/// ```dart
+/// final sheet = AeroSheetController();
+/// showAeroSheet(context: context, controller: sheet, detents: const [
+///   AeroSheetDetent.medium, AeroSheetDetent.large,
+/// ], builder: (context) => const Filters());
+/// sheet.expand();          // to the largest detent
+/// sheet.close('applied');  // pops with a value
+/// ```
+///
+/// Inside the sheet, [AeroSheetController.of] finds the sheet's controller,
+/// whether you passed one or not. Listeners hear about every detent change.
+/// Calls made while no sheet is attached do nothing.
+class AeroSheetController extends ChangeNotifier {
+  _AeroSheetState<Object?>? _state;
+  int _detent = 0;
+
+  /// The controller of the sheet around [context].
+  static AeroSheetController of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_SheetScope>();
+    assert(scope != null, 'AeroSheetController.of() called outside an Aero sheet.');
+    return scope!.controller;
+  }
+
+  /// The controller of the sheet around [context], or `null` outside one.
+  static AeroSheetController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SheetScope>()?.controller;
+
+  /// Whether a sheet is open and listening.
+  bool get isAttached => _state != null;
+
+  /// The index of the detent the sheet rests at (or is heading to).
+  int get detent => _detent;
+
+  /// How many detents the attached sheet has; 0 when detached.
+  int get detentCount => _state?.route.detents.length ?? 0;
+
+  /// Springs to the detent at [index] (clamped), keeping the current velocity.
+  void snapTo(int index) {
+    final st = _state;
+    if (st == null || st._closing) return;
+    st._settle(index.clamp(0, st.route.detents.length - 1), st._y.velocity);
+  }
+
+  /// To the largest detent.
+  void expand() => snapTo(detentCount - 1);
+
+  /// To the smallest detent.
+  void collapse() => snapTo(0);
+
+  /// Closes the sheet; `showAeroSheet` resolves with [result].
+  void close([Object? result]) => _state?._close(result);
+
+  void _set(int detent) {
+    if (detent == _detent) return;
+    _detent = detent;
+    notifyListeners();
+  }
+}
+
+class _SheetScope extends InheritedWidget {
+  const _SheetScope({required this.controller, required super.child});
+  final AeroSheetController controller;
+
+  @override
+  bool updateShouldNotify(_SheetScope old) => old.controller != controller;
+}
+
 /// Shows a modal bottom sheet and resolves with the value it is popped with.
 ///
 /// ```dart
@@ -52,7 +123,17 @@ class AeroSheetDetent {
 /// or a list of fractions, smallest first.
 ///
 /// With [glass], the sheet is thick frosted glass over a lighter scrim, so
-/// the page shows through softly behind it.
+/// the page shows through softly behind it. `className: 'glass-thick'` (or
+/// any `glass*` utility) does the same.
+///
+/// [header] and [footer] stay put while the body scrolls: a title row above,
+/// a primary action below (kept clear of the home indicator). A hairline
+/// fades in under the header once the body scrolls, and over the footer
+/// while there is more to scroll. [controller] moves or closes the sheet from
+/// code; see [AeroSheetController].
+///
+/// [className] and [style] style the sheet's panel: `bg-*` (a tint on
+/// glass), `rounded-*` for the top corners, and `glass*`.
 Future<T?> showAeroSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -64,6 +145,11 @@ Future<T?> showAeroSheet<T>({
   AeroHaptic snapHaptic = AeroHaptic.none,
   bool useRootNavigator = true,
   bool glass = false,
+  WidgetBuilder? header,
+  WidgetBuilder? footer,
+  AeroSheetController? controller,
+  String? className,
+  AeroStyle? style,
 }) {
   assert(detents.isNotEmpty);
   assert(
@@ -76,6 +162,7 @@ Future<T?> showAeroSheet<T>({
   final theme = AeroTheme.maybeOf(navigator.context) == null
       ? AeroTheme.of(context)
       : null;
+  final glassy = glass || style?.glass != null || (className != null && AeroStyle.parse(className).glass != null);
   return navigator.push(
     AeroSheetRoute<T>(
       builder: builder,
@@ -87,8 +174,13 @@ Future<T?> showAeroSheet<T>({
       snapHaptic: snapHaptic,
       theme: theme,
       glass: glass,
+      header: header,
+      footer: footer,
+      controller: controller,
+      className: className,
+      style: style,
       // Glass sheets dim the page less, so it reads through the glass.
-      scrim: glass ? _lighter(AeroTheme.of(context).colors.scrim) : AeroTheme.of(context).colors.scrim,
+      scrim: glassy ? _lighter(AeroTheme.of(context).colors.scrim) : AeroTheme.of(context).colors.scrim,
     ),
   );
 }
@@ -106,8 +198,14 @@ class AeroSheetRoute<T> extends PopupRoute<T> {
     this.theme,
     this.glass = false,
     required this.scrim,
+    this.header,
+    this.footer,
+    AeroSheetController? controller,
+    this.className,
+    this.style,
     super.settings,
-  });
+  })  : _ownController = controller == null ? AeroSheetController() : null,
+        _controller = controller;
 
   final WidgetBuilder builder;
   final List<AeroSheetDetent> detents;
@@ -121,6 +219,28 @@ class AeroSheetRoute<T> extends PopupRoute<T> {
   /// Draw the sheet as thick glass.
   final bool glass;
   final Color scrim;
+
+  /// Pinned above the body, under the handle.
+  final WidgetBuilder? header;
+
+  /// Pinned below the body, above the home indicator.
+  final WidgetBuilder? footer;
+
+  /// The sheet panel's utilities: `bg-*`, `rounded-*`, `glass*`.
+  final String? className;
+  final AeroStyle? style;
+
+  final AeroSheetController? _ownController;
+  final AeroSheetController? _controller;
+
+  /// The controller passed in, or one the route made for itself.
+  AeroSheetController get sheetController => (_controller ?? _ownController)!;
+
+  @override
+  void dispose() {
+    _ownController?.dispose();
+    super.dispose();
+  }
 
   @override
   Color? get barrierColor => scrim;
@@ -143,7 +263,7 @@ class AeroSheetRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    Widget sheet = _AeroSheet<T>(route: this);
+    Widget sheet = _SheetScope(controller: sheetController, child: _AeroSheet<T>(route: this));
     if (theme != null) sheet = AeroTheme(data: theme!, child: sheet);
     return sheet;
   }
@@ -170,6 +290,10 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
   int _detent = 0;
   Animation<double>? _routeAnimation;
 
+  // Drives the header and footer hairlines.
+  final ValueNotifier<bool> _scrolledUnder = ValueNotifier(false);
+  final ValueNotifier<bool> _moreBelow = ValueNotifier(false);
+
   AeroSheetRoute<T> get route => widget.route;
   bool get _reduce => aeroReduceMotion(context);
 
@@ -177,6 +301,32 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
   void initState() {
     super.initState();
     _detent = route.initialDetent;
+    _attach(route.sheetController);
+  }
+
+  void _attach(AeroSheetController c) {
+    c._state = this as _AeroSheetState<Object?>;
+    c._detent = _detent;
+  }
+
+  @override
+  void didUpdateWidget(_AeroSheet<T> old) {
+    super.didUpdateWidget(old);
+    if (old.route.sheetController != route.sheetController) {
+      if (old.route.sheetController._state == this) old.route.sheetController._state = null;
+      _attach(route.sheetController);
+    }
+  }
+
+  void _close(Object? result) {
+    if (_closing || !mounted) return;
+    final r = ModalRoute.of(context);
+    if (r == null || !r.isActive) return;
+    if (r.isCurrent) {
+      Navigator.of(context).pop(result as T?);
+    } else {
+      Navigator.of(context).removeRoute(r);
+    }
   }
 
   @override
@@ -192,6 +342,9 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
   @override
   void dispose() {
     _routeAnimation?.removeStatusListener(_onRouteStatus);
+    if (route.sheetController._state == this) route.sheetController._state = null;
+    _scrolledUnder.dispose();
+    _moreBelow.dispose();
     _y.dispose();
     super.dispose();
   }
@@ -266,6 +419,7 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
   void _settle(int index, [double velocity = 0]) {
     if (index != _detent) aeroHaptic(context, route.snapHaptic);
     _detent = index;
+    route.sheetController._set(index);
     final target = _offsetOf(index);
     if (_reduce) {
       _y.value = target;
@@ -295,8 +449,15 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
     _settle(_detent == route.detents.length - 1 ? 0 : _detent + 1);
   }
 
+  void _onMetrics(ScrollMetrics m) {
+    if (m.axis != Axis.vertical) return;
+    _scrolledUnder.value = m.pixels > m.minScrollExtent + 0.5;
+    _moreBelow.value = m.extentAfter > 0.5;
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.metrics.axis != Axis.vertical) return false;
+    if (n.depth == 0) _onMetrics(n.metrics);
     if (n is OverscrollNotification &&
         n.dragDetails != null &&
         n.overscroll < 0) {
@@ -338,9 +499,15 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
           behavior: ScrollConfiguration.of(
             context,
           ).copyWith(physics: const ClampingScrollPhysics(), overscroll: false),
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: body,
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (n) {
+              if (n.depth == 0) _onMetrics(n.metrics);
+              return false;
+            },
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: body,
+            ),
           ),
         );
 
@@ -370,6 +537,15 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
         final fullHeight = hasFractions ? _available * maxFraction : null;
         if (fullHeight != null) _sheetHeight = fullHeight;
 
+        Widget hairline(ValueNotifier<bool> show) => ValueListenableBuilder<bool>(
+              valueListenable: show,
+              builder: (context, on, _) => AnimatedOpacity(
+                opacity: on ? 1 : 0,
+                duration: _reduce ? Duration.zero : theme.motion.fast,
+                child: Container(height: 0.5, color: c.border),
+              ),
+            );
+        final footer = route.footer;
         final content = DefaultTextStyle(
             style: theme.typography.textStyle(color: c.foreground),
             child: Column(
@@ -382,30 +558,61 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
                   excludeFromSemantics: true,
                   child: handle,
                 ),
+                if (route.header != null) ...[
+                  Builder(builder: route.header!),
+                  hairline(_scrolledUnder),
+                ],
                 Flexible(
                   fit: hasFractions ? FlexFit.tight : FlexFit.loose,
                   child: Padding(
-                    padding: EdgeInsets.only(bottom: media.padding.bottom),
+                    padding: EdgeInsets.only(bottom: footer == null ? media.padding.bottom : 0),
                     child: body,
                   ),
                 ),
+                if (footer != null) ...[
+                  hairline(_moreBelow),
+                  Padding(
+                    padding: EdgeInsets.only(bottom: media.padding.bottom),
+                    child: Builder(builder: footer),
+                  ),
+                ],
               ],
             ),
           );
-        final top = BorderRadius.vertical(top: radius);
+        // Defaults < className < style, for the panel.
+        final s = resolveAeroStyle(
+          context,
+          base: AeroStyle(
+            background: theme.isDark ? AeroColor.elevated : AeroColor.surface,
+            radius: AeroCorner.value(radius.x),
+            glass: route.glass ? AeroGlassMaterial.thick : null,
+          ),
+          className: route.className,
+          style: route.style,
+        );
+        final top = BorderRadius.vertical(top: Radius.circular(s.radius?.resolve(theme.radii) ?? radius.x));
+        final glass = s.glass;
+        // On glass, a `bg-*` from className or style tints it; the default
+        // surface fill does not.
+        final userBg = resolveAeroStyle(context, className: route.className, style: route.style).background;
         Widget sheet = Container(
           width: width,
           constraints: BoxConstraints(maxHeight: _available),
-          decoration: route.glass
+          decoration: glass != null
               ? null
               : BoxDecoration(
-                  color: theme.isDark ? c.elevated : c.surface,
+                  color: (s.background ?? AeroColor.surface).resolve(c),
                   borderRadius: top,
                   boxShadow: theme.shadow(AeroElevation.lg),
                 ),
-          clipBehavior: route.glass ? Clip.none : Clip.antiAlias,
-          child: route.glass
-              ? AeroGlass(material: AeroGlassMaterial.thick, borderRadius: top, child: content)
+          clipBehavior: glass != null ? Clip.none : Clip.antiAlias,
+          child: glass != null
+              ? AeroGlass(
+                  material: glass,
+                  borderRadius: top,
+                  tint: userBg == null || userBg == AeroColor.transparent ? null : userBg,
+                  child: content,
+                )
               : content,
         );
 

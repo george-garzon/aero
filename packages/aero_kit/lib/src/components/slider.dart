@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/glass.dart';
 import '../core/motion.dart';
+import '../core/primitives.dart';
 import '../core/style.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
@@ -68,6 +69,8 @@ class AeroSlider extends StatelessWidget {
     this.semanticFormatter,
     this.focusNode,
     this.autofocus = false,
+    this.className,
+    this.style,
   })  : assert(max > min, 'max must be greater than min.'),
         assert(divisions == null || divisions > 0, 'divisions must be positive.');
 
@@ -109,10 +112,16 @@ class AeroSlider extends StatelessWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
+  /// Utility classes for the box around the slider: `m-*`, `p-*`, `w-*`.
+  final String? className;
+  final AeroStyle? style;
+
   @override
   Widget build(BuildContext context) {
     final on = onChanged;
     return _SliderCore(
+      className: className,
+      style: style,
       values: [value],
       min: min,
       max: max,
@@ -175,6 +184,8 @@ class AeroRangeSlider extends StatelessWidget {
     this.endSemanticLabel = 'maximum',
     this.semanticFormatter,
     this.autofocus = false,
+    this.className,
+    this.style,
   })  : assert(max > min, 'max must be greater than min.'),
         assert(start <= end, 'start must not be after end.'),
         assert(divisions == null || divisions > 0, 'divisions must be positive.');
@@ -208,12 +219,18 @@ class AeroRangeSlider extends StatelessWidget {
   /// Focus the start thumb when first built.
   final bool autofocus;
 
+  /// Utility classes for the box around the slider: `m-*`, `p-*`, `w-*`.
+  final String? className;
+  final AeroStyle? style;
+
   String _label(String part) => semanticLabel == null ? part : '$semanticLabel, $part';
 
   @override
   Widget build(BuildContext context) {
     final on = onChanged;
     return _SliderCore(
+      className: className,
+      style: style,
       values: [start, end],
       min: min,
       max: max,
@@ -274,8 +291,12 @@ class _SliderCore extends StatefulWidget {
     required this.onChanged,
     required this.onChangeStart,
     required this.onChangeEnd,
+    required this.className,
+    required this.style,
   });
 
+  final String? className;
+  final AeroStyle? style;
   final List<double> values;
   final double min;
   final double max;
@@ -545,7 +566,7 @@ class _SliderCoreState extends State<_SliderCore> with TickerProviderStateMixin 
     final h = math.max(theme.minTouchTarget, thumb + 8);
     final hit = math.max(theme.minTouchTarget, thumb);
 
-    return LayoutBuilder(builder: (context, constraints) {
+    final slider = LayoutBuilder(builder: (context, constraints) {
       _width = constraints.hasBoundedWidth ? constraints.maxWidth : 240;
       final w = _width;
 
@@ -614,6 +635,9 @@ class _SliderCoreState extends State<_SliderCore> with TickerProviderStateMixin 
 
       return Opacity(opacity: _enabled ? 1 : 0.45, child: body);
     });
+
+    final s = resolveAeroStyle(context, className: widget.className, style: widget.style);
+    return identical(s, AeroStyle.empty) ? slider : buildAeroBox(context, s, child: slider);
   }
 
   Widget _thumbNode(int i, AeroThemeData theme, double hit) {

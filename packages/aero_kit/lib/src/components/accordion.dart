@@ -5,7 +5,6 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/motion.dart';
@@ -531,7 +530,7 @@ class _CollapsibleBody extends StatelessWidget {
       builder: (context, child) {
         final v = progress.value;
         final closed = !open && v <= 0.001;
-        if (closed && !maintainState) return const SizedBox(width: double.infinity);
+        if (closed && !maintainState) return const SizedBox.shrink();
         final t = v.clamp(0.0, 1.0);
         Widget out = child!;
         if (fade) out = Opacity(opacity: fadeCurve.transform(t), child: out);

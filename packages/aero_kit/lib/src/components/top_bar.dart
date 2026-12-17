@@ -215,7 +215,10 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
       });
       return;
     }
-    setState(() => _offset = o);
+    _offset = o;
+    // Only the large title follows every pixel; other bars rebuild when the
+    // glass animates.
+    if (widget.variant == AeroTopBarStyle.large) setState(() {});
     _sync();
   }
 
@@ -278,7 +281,7 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
               : Semantics(header: true, child: title);
         }
 
-        Widget row = SizedBox(
+        final Widget row = SizedBox(
           height: barH,
           child: Padding(
             padding: EdgeInsetsDirectional.only(start: widget.leading == null ? 8 : 4, end: 4),
@@ -352,7 +355,7 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
           );
         }
 
-        Widget content = Column(
+        final Widget content = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [SizedBox(height: safeTop), row, ?largeTitle],

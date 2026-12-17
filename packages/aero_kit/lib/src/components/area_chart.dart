@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import '../core/motion.dart';
+import '../core/style.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
 import 'chart_core.dart';
@@ -62,6 +63,8 @@ class AeroAreaChart<T> extends StatefulWidget {
     this.haptic = AeroHaptic.selection,
     this.semanticLabel,
     this.focusNode,
+    this.className,
+    this.style,
   }) : assert(series.length > 0, 'AeroAreaChart needs at least one series.');
 
   /// The rows, in order along the horizontal axis.
@@ -106,6 +109,11 @@ class AeroAreaChart<T> extends StatefulWidget {
   /// Names the chart for screen readers. Defaults to "Area chart".
   final String? semanticLabel;
   final FocusNode? focusNode;
+
+  /// Utility classes for the chart's container: padding, background,
+  /// radius… Component defaults < [className] < [style].
+  final String? className;
+  final AeroStyle? style;
 
   @override
   State<AeroAreaChart<T>> createState() => _AeroAreaChartState<T>();
@@ -346,7 +354,7 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
     );
 
     final legend = widget.legend;
-    return aeroChartWithLegend(box, legend, [
+    final withLegend = aeroChartWithLegend(box, legend, [
       for (var s = 0; s < widget.series.length; s++)
         AeroChartLegendItem(
           color: colors[s],
@@ -354,6 +362,7 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
           icon: legend == null || legend.hideIcon ? null : widget.series[s].icon,
         ),
     ]);
+    return aeroChartBox(context, className: widget.className, style: widget.style, child: withLegend);
   }
 
   String _tickText(double v) {

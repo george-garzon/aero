@@ -98,6 +98,8 @@ class AeroInput extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.semanticLabel = 'Search',
+    this.className,
+    this.style,
   })  : label = null,
         helper = null,
         error = null,
@@ -116,9 +118,7 @@ class AeroInput extends StatefulWidget {
         capsule = true,
         revealable = false,
         showCounter = false,
-        minLines = null,
-        className = null,
-        style = null;
+        minLines = null;
 
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -173,8 +173,8 @@ class AeroInput extends StatefulWidget {
   final int? minLines;
 
   /// Utility classes for the field's container: `bg-*`, `border-*`,
-  /// `rounded-*`, `px-*`/`py-*`, `min-h-*` and `focus:`/`disabled:` variants
-  /// of them. Other utilities are ignored.
+  /// `rounded-*`, `px-*`/`py-*`, `min-h-*`, `glass`/`glass-thin`/`glass-thick`
+  /// and `focus:`/`disabled:` variants of them. Other utilities are ignored.
   final String? className;
 
   /// A typed style for the field's container, applied after [className].
@@ -317,6 +317,8 @@ class _AeroInputState extends State<AeroInput> {
         : focused
             ? c.accent
             : (s.borderColor ?? AeroColor.transparent).resolve(c);
+    // The glass variant, or a `glass*` utility in className / style.glass.
+    final glass = s.glass ?? (widget.variant == AeroInputVariant.glass ? AeroGlassMaterial.regular : null);
     final ring = focused
         ? [BoxShadow(color: (invalid ? c.destructive : c.accent).withValues(alpha: 0.22), spreadRadius: 3)]
         : const <BoxShadow>[];
@@ -346,7 +348,8 @@ class _AeroInputState extends State<AeroInput> {
       duration: reduce ? Duration.zero : theme.motion.fast,
       curve: theme.motion.standard,
       decoration: BoxDecoration(
-        color: (s.background ?? AeroColor.transparent).resolve(c),
+        // On glass, `bg-*` tints the glass instead (as in AeroBox).
+        color: glass != null ? null : (s.background ?? AeroColor.transparent).resolve(c),
         borderRadius: BorderRadius.circular(r),
         border: Border.all(color: borderColor, width: s.borderWidth ?? 1),
         boxShadow: ring,
@@ -354,10 +357,11 @@ class _AeroInputState extends State<AeroInput> {
       child: box,
     );
 
-    Widget surface = widget.variant == AeroInputVariant.glass
+    Widget surface = glass != null
         ? AeroGlass(
-            material: AeroGlassMaterial.regular,
+            material: glass,
             borderRadius: BorderRadius.circular(r),
+            tint: s.background == null || s.background == AeroColor.transparent ? null : s.background,
             child: outline,
           )
         : outline;

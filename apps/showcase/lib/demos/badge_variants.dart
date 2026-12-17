@@ -2,7 +2,8 @@ import 'package:aero_kit/aero_kit.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
-/// Every badge tone, then badges doing their job in a flight row.
+/// Every badge tone, counts and dots (one pulsing), then badges doing their
+/// job in a flight row and on an inbox icon.
 class BadgeVariantsDemo extends StatelessWidget {
   const BadgeVariantsDemo({super.key});
 
@@ -23,6 +24,21 @@ class BadgeVariantsDemo extends StatelessWidget {
               AeroBadge('Delayed', variant: AeroBadgeVariant.warning),
               AeroBadge('Cancelled', variant: AeroBadgeVariant.destructive),
               AeroBadge('Outline', variant: AeroBadgeVariant.outline),
+            ],
+          ),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              AeroBadge.count(3),
+              AeroBadge.count(120, semanticLabel: '120 unread'),
+              AeroBadge.count(8, variant: AeroBadgeVariant.accent, size: AeroBadgeSize.sm),
+              AeroBadge.dot(variant: AeroBadgeVariant.success, pulse: true, semanticLabel: 'Live'),
+              AeroBadgeAnchor(
+                badge: AeroBadge.count(4, size: AeroBadgeSize.sm, semanticLabel: '4 unread'),
+                child: Icon(Icons.mail_outline_rounded, size: 28),
+              ),
             ],
           ),
           AeroCard(

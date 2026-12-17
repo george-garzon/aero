@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:aero_kit/aero_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -55,7 +53,12 @@ void main() {
       expect(find.text('A'), findsOneWidget);
 
       await tester.pumpWidget(
-        harness(AeroAvatar(key: UniqueKey(), name: 'Ana', image: image), systemReduceMotion: true),
+        // A fresh provider: the first one is already resolved (or failed) in
+        // the image cache, which would skip the frame builder's fade.
+        harness(
+          AeroAvatar(key: UniqueKey(), name: 'Ana', image: MemoryImage(Uint8List.fromList(List.filled(16, 1)))),
+          systemReduceMotion: true,
+        ),
       );
       fade = tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity));
       expect(fade.duration, Duration.zero);
@@ -112,7 +115,11 @@ void main() {
 
     testWidgets('no motion under reduced motion', (tester) async {
       await tester.pumpWidget(
-        harness(const AeroSparkline(values: _fares, type: AeroSparklineType.bar), systemReduceMotion: true),
+        // In a Row the width is unbounded, so the sparkline takes 96.
+        harness(
+          const Row(mainAxisSize: MainAxisSize.min, children: [AeroSparkline(values: _fares, type: AeroSparklineType.bar)]),
+          systemReduceMotion: true,
+        ),
       );
       await tester.pump();
       expect(tester.hasRunningAnimations, isFalse);

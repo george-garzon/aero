@@ -9,6 +9,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/widgets.dart';
 
 import '../core/motion.dart';
+import '../core/style.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
 import 'chart_core.dart';
@@ -59,6 +60,8 @@ class AeroBarChart<T> extends StatefulWidget {
     this.haptic = AeroHaptic.selection,
     this.semanticLabel,
     this.focusNode,
+    this.className,
+    this.style,
   })  : assert(series.length > 0, 'AeroBarChart needs at least one series.'),
         assert(groupGap >= 0 && groupGap < 1, 'groupGap is a share of each band: 0 to under 1.');
 
@@ -123,6 +126,11 @@ class AeroBarChart<T> extends StatefulWidget {
   final String? semanticLabel;
   final FocusNode? focusNode;
 
+  /// Utility classes for the chart's container: padding, background,
+  /// radius… Component defaults < [className] < [style].
+  final String? className;
+  final AeroStyle? style;
+
   @override
   State<AeroBarChart<T>> createState() => _AeroBarChartState<T>();
 }
@@ -139,7 +147,10 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
   /// Where each bar starts from while morphing. `null` while growing in.
   List<List<_Span>>? _from;
   bool _started = false;
-  int? _prevSelected;
+
+  /// Each band's strength when the selection last changed, so a change
+  /// mid-fade carries on from what is on screen. `null` before any change.
+  List<double>? _strengthFrom;
 
   int? _active;
   Offset? _anchor;
@@ -153,7 +164,6 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _prevSelected = widget.selected;
     _run(_t);
   }
 
@@ -161,7 +171,7 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
   void didUpdateWidget(AeroBarChart<T> old) {
     super.didUpdateWidget(old);
     if (old.selected != widget.selected) {
-      _prevSelected = old.selected;
+      _strengthFrom = [for (var i = 0; i < _n; i++) _strength(i, old.selected)];
       _sel.value = 0;
       _run(_sel, snappy: true);
     }
@@ -260,6 +270,14 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
   /// How strongly band [i] is drawn for a selection.
   static double _emphasis(int i, int? selected) => selected == null || selected == i ? 1 : 0.35;
 
+  /// The strength band [i] is drawn at now, fading towards [target]'s
+  /// emphasis.
+  double _strength(int i, int? target) {
+    final from = _strengthFrom;
+    final start = from != null && i < from.length ? from[i] : _emphasis(i, target);
+    return lerpDouble(start, _emphasis(i, target), _sel.value.clamp(0.0, 1.0))!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = AeroTheme.of(context);
@@ -324,7 +342,6 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
           animation: Listenable.merge([_t, _sel]),
           builder: (context, _) {
             final spans = _shown();
-            final sel = _sel.value.clamp(0.0, 1.0);
             final bars = <_Bar>[];
             for (var s = 0; s < spans.length; s++) {
               for (var i = 0; i < spans[s].length; i++) {
@@ -347,7 +364,7 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
                   (false, true) => RRect.fromRectAndCorners(rect, topRight: r, bottomRight: r),
                   (false, false) => RRect.fromRectAndCorners(rect, topLeft: r, bottomLeft: r),
                 };
-                final strength = lerpDouble(_emphasis(i, _prevSelected), _emphasis(i, widget.selected), sel)!;
+                final strength = _strength(i, widget.selected);
                 bars.add(_Bar(rrect, colors[s].withValues(alpha: colors[s].a * strength)));
               }
             }
@@ -437,7 +454,7 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
     );
 
     final legend = widget.legend;
-    return aeroChartWithLegend(box, legend, [
+    final withLegend = aeroChartWithLegend(box, legend, [
       for (var s = 0; s < widget.series.length; s++)
         AeroChartLegendItem(
           color: colors[s],
@@ -445,6 +462,7 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
           icon: legend == null || legend.hideIcon ? null : widget.series[s].icon,
         ),
     ]);
+    return aeroChartBox(context, className: widget.className, style: widget.style, child: withLegend);
   }
 }
 

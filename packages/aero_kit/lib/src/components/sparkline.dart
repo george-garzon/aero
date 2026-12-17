@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/motion.dart';
+import '../core/primitives.dart';
 import '../core/style.dart';
 import '../core/theme.dart';
 
@@ -52,6 +53,8 @@ class AeroSparkline extends StatefulWidget {
     this.strokeWidth = 2,
     this.showLast = false,
     this.semanticLabel,
+    this.className,
+    this.style,
   });
 
   final List<num> values;
@@ -70,6 +73,11 @@ class AeroSparkline extends StatefulWidget {
 
   /// Names the series ("Fares to Kyoto"). The trend summary follows it.
   final String? semanticLabel;
+
+  /// Utility classes for the container: padding, background, radius…
+  /// Component defaults < [className] < [style].
+  final String? className;
+  final AeroStyle? style;
 
   /// The spoken summary of [values]: count, first, last and the change.
   static String describe(List<num> values, {String label = 'Trend'}) {
@@ -127,7 +135,7 @@ class _AeroSparklineState extends State<AeroSparkline> with SingleTickerProvider
     final theme = AeroTheme.of(context);
     final color = (widget.color ?? AeroColor.accent).resolve(theme.colors);
     final curve = theme.motion.standard;
-    return Semantics(
+    final chart = Semantics(
       container: true,
       image: true,
       label: AeroSparkline.describe(widget.values, label: widget.semanticLabel ?? 'Trend'),
@@ -155,6 +163,8 @@ class _AeroSparklineState extends State<AeroSparkline> with SingleTickerProvider
         },
       ),
     );
+    if ((widget.className == null || widget.className!.isEmpty) && widget.style == null) return chart;
+    return buildAeroBox(context, resolveAeroStyle(context, className: widget.className, style: widget.style), child: chart);
   }
 }
 
@@ -190,8 +200,10 @@ class _SparklinePainter extends CustomPainter {
   }
 
   void _paintBars(Canvas canvas, Size size) {
-    final lo = math.min(0, values.reduce(math.min)).toDouble();
-    final hi = math.max(0, values.reduce(math.max)).toDouble();
+    // Fold as doubles: `values` may be a List<int> at runtime, where
+    // `reduce(math.min)` throws.
+    final lo = values.fold<double>(0, (m, v) => math.min(m, v.toDouble()));
+    final hi = values.fold<double>(0, (m, v) => math.max(m, v.toDouble()));
     final span = hi - lo == 0 ? 1.0 : hi - lo;
     final n = values.length;
     final slot = size.width / n;
@@ -220,8 +232,8 @@ class _SparklinePainter extends CustomPainter {
 
   void _paintLine(Canvas canvas, Size size) {
     final pad = math.max(stroke / 2, showLast ? _dot + 1.5 : 0) + 0.5;
-    final lo = values.reduce(math.min).toDouble();
-    final hi = values.reduce(math.max).toDouble();
+    final lo = values.fold<double>(double.infinity, (m, v) => math.min(m, v.toDouble()));
+    final hi = values.fold<double>(double.negativeInfinity, (m, v) => math.max(m, v.toDouble()));
     final n = values.length;
     final w = size.width - pad * 2;
     final h = size.height - pad * 2;

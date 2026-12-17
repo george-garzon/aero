@@ -1,7 +1,8 @@
 import 'package:aero_kit/aero_kit.dart';
 import 'package:flutter/widgets.dart';
 
-/// Sizes, disabled, and a loading state that keeps the button's width.
+/// Sizes from extra-small up, disabled, and a loading state that keeps the
+/// button's width.
 class ButtonStatesDemo extends StatefulWidget {
   const ButtonStatesDemo({super.key});
 
@@ -29,6 +30,7 @@ class _ButtonStatesDemoState extends State<ButtonStatesDemo> {
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            AeroButton('XS', size: AeroButtonSize.xs, onPressed: () {}),
             AeroButton('Small', size: AeroButtonSize.sm, onPressed: () {}),
             AeroButton('Medium', onPressed: () {}),
             AeroButton('Large', size: AeroButtonSize.lg, onPressed: () {}),

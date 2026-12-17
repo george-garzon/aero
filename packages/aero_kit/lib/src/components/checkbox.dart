@@ -245,14 +245,19 @@ class _AeroCheckboxState extends State<AeroCheckbox> with TickerProviderStateMix
         ),
       ),
     );
-    // A mixed state is merged into the pressable's node from inside it.
-    if (widget.value == null) semanticsBody = Semantics(mixed: true, child: semanticsBody);
-    if (hasError) semanticsBody = Semantics(liveRegion: true, child: semanticsBody);
+    // A mixed state is merged into the pressable's node from inside it. Always
+    // in the tree, so changing state never rebuilds the box.
+    semanticsBody = Semantics(
+      mixed: widget.value == null ? true : null,
+      liveRegion: hasError ? true : null,
+      child: semanticsBody,
+    );
 
     return AeroPressable(
       onPressed: _enabled ? _toggle : null,
       isButton: false,
-      checked: widget.value ?? false,
+      // Mixed is set by the inner node; a checked flag here would conflict.
+      checked: widget.value,
       semanticLabel: widget.semanticLabel ?? widget.label,
       semanticHint: hint.isEmpty ? null : hint,
       focusNode: widget.focusNode,

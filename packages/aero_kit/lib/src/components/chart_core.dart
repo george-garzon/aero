@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/motion.dart';
+import '../core/primitives.dart';
 import '../core/style.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
@@ -362,15 +363,14 @@ Path aeroChartDashPath(Path source, {double dash = 6, double gap = 4}) {
 // ── Motion ────────────────────────────────────────────────────────────────
 
 /// Progress of item [index] of [count] in a staggered entrance driven by one
-/// 0–1 [t]: each item starts a little after the one before it. Values above
-/// 1 (a spring's overshoot) pass through, so the stagger keeps the spring's
-/// feel.
+/// 0–1 [t]: each item starts a little after the one before it and every item
+/// reaches 1 by the time [t] does. Values of [t] above 1 (a spring's
+/// overshoot) pass through for every item, so the stagger keeps the
+/// spring's feel.
 double aeroChartStagger(double t, int index, int count, {double spread = 0.4}) {
-  if (count <= 1) return t;
-  final delay = spread / (count - 1);
-  final start = index * delay;
-  final p = (t - start) / (1 - spread);
-  return math.max(0, p);
+  if (count <= 1 || t >= 1) return t;
+  final start = index * spread / (count - 1);
+  return ((t - start) / (1 - spread)).clamp(0.0, 1.0);
 }
 
 // ── Tooltip ───────────────────────────────────────────────────────────────
@@ -619,6 +619,15 @@ Widget aeroChartWithLegend(Widget chart, AeroChartLegend? legend, List<AeroChart
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: bottom ? [chart, legendBox] : [legendBox, chart],
   );
+}
+
+/// Wraps a chart in its container style: component defaults < [className]
+/// < [style], like every Aero component. Returns [child] untouched when both
+/// are empty.
+Widget aeroChartBox(BuildContext context, {String? className, AeroStyle? style, required Widget child}) {
+  if ((className == null || className.isEmpty) && style == null) return child;
+  final s = resolveAeroStyle(context, className: className, style: style);
+  return buildAeroBox(context, s, child: child);
 }
 
 // ── Interaction ───────────────────────────────────────────────────────────

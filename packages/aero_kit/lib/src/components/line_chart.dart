@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/motion.dart';
+import '../core/style.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
 import 'chart_core.dart';
@@ -63,6 +64,8 @@ class AeroLineChart<T> extends StatefulWidget {
     this.haptic = AeroHaptic.selection,
     this.semanticLabel,
     this.focusNode,
+    this.className,
+    this.style,
   }) : assert(series.length > 0, 'AeroLineChart needs at least one series.');
 
   /// The rows, in order along the horizontal axis.
@@ -104,6 +107,11 @@ class AeroLineChart<T> extends StatefulWidget {
   /// Names the chart for screen readers. Defaults to "Line chart".
   final String? semanticLabel;
   final FocusNode? focusNode;
+
+  /// Utility classes for the chart's container: padding, background,
+  /// radius… Component defaults < [className] < [style].
+  final String? className;
+  final AeroStyle? style;
 
   @override
   State<AeroLineChart<T>> createState() => _AeroLineChartState<T>();
@@ -334,7 +342,7 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
     );
 
     final legend = widget.legend;
-    return aeroChartWithLegend(box, legend, [
+    final withLegend = aeroChartWithLegend(box, legend, [
       for (var s = 0; s < widget.series.length; s++)
         AeroChartLegendItem(
           color: colors[s],
@@ -342,6 +350,7 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
           icon: legend == null || legend.hideIcon ? null : widget.series[s].icon,
         ),
     ]);
+    return aeroChartBox(context, className: widget.className, style: widget.style, child: withLegend);
   }
 }
 
@@ -500,7 +509,9 @@ class _LineChartPainter extends CustomPainter {
       for (var i = 0; i < lines[s].length; i++) {
         final p = lines[s][i];
         final isActive = i == active;
-        if (!isActive && (dots != AeroChartDots.all || p.dx > revealX + 0.5)) continue;
+        // A lone point has no line, so it always gets a dot.
+        final lone = lines[s].length == 1;
+        if (!isActive && ((dots != AeroChartDots.all && !lone) || p.dx > revealX + 0.5)) continue;
         final r = isActive ? dotRadius + 1 : dotRadius;
         canvas.drawCircle(p, r, Paint()..color = colors[s]);
         canvas.drawCircle(p, math.max(0, r - strokeWidth), Paint()..color = isActive ? colors[s] : dotFill);

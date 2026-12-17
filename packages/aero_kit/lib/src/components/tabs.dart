@@ -116,7 +116,9 @@ class AeroTabs<T> extends StatefulWidget {
   final FocusNode? focusNode;
 
   /// A frosted-glass track, for tabs over photos and maps. While dragged,
-  /// the thumb swells into a clear glass lens; at rest it is solid.
+  /// the thumb swells into a clear glass lens; at rest it is solid. A
+  /// `glass`, `glass-thin` or `glass-thick` utility in [className] does the
+  /// same and picks the track's material.
   final bool glass;
 
   final AeroTabsVariant variant;
@@ -314,6 +316,8 @@ class _AeroTabsState<T> extends State<AeroTabs<T>> with TickerProviderStateMixin
       style: widget.style,
     );
     final radius = s.radius?.resolve(theme.radii) ?? theme.radii.lg;
+    // The `glass` flag, or a `glass*` utility in className / style.glass.
+    final glass = widget.glass || s.glass != null;
 
     return LayoutBuilder(builder: (context, constraints) {
       final widths = _segmentWidths(constraints, textBase);
@@ -385,7 +389,7 @@ class _AeroTabsState<T> extends State<AeroTabs<T>> with TickerProviderStateMixin
                       enabled: _enabled && widget.tabs[i].enabled,
                       style: textBase,
                       onTap: () => _select(i),
-                      onGlass: widget.glass,
+                      onGlass: glass,
                     ),
                   ),
               ],
@@ -439,19 +443,19 @@ class _AeroTabsState<T> extends State<AeroTabs<T>> with TickerProviderStateMixin
                 height: h - 6,
                 child: Transform.scale(
                   // Solid thumbs squeeze while dragged; glass thumbs swell.
-                  scale: widget.glass ? 1 + 0.12 * _squeeze.value : 1 - 0.04 * _squeeze.value,
+                  scale: glass ? 1 + 0.12 * _squeeze.value : 1 - 0.04 * _squeeze.value,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
                       // The lens exists only mid-drag, so idle tabs read no backdrop.
-                      if (widget.glass && _squeeze.value > 0.02)
+                      if (glass && _squeeze.value > 0.02)
                         AeroGlass(
                           material: AeroGlassMaterial.thin,
                           borderRadius: BorderRadius.circular(radius - 3),
                           shadow: false,
                         ),
                       Opacity(
-                        opacity: widget.glass ? 1 - 0.8 * _squeeze.value : 1,
+                        opacity: glass ? 1 - 0.8 * _squeeze.value : 1,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: theme.isDark ? c.elevated : c.surface,
@@ -484,7 +488,7 @@ class _AeroTabsState<T> extends State<AeroTabs<T>> with TickerProviderStateMixin
                 color: s.background?.resolve(c),
                 border: Border(bottom: BorderSide(color: (s.borderColor ?? AeroColor.border).resolve(c), width: hasBorder ? s.borderWidth! : 0.5)),
               )
-            : widget.glass
+            : glass
                 ? null
                 : BoxDecoration(
                     color: s.background?.resolve(c),
@@ -540,9 +544,19 @@ class _AeroTabsState<T> extends State<AeroTabs<T>> with TickerProviderStateMixin
         ),
       );
 
-      if (widget.glass && !underline) {
-        control = AeroGlass(borderRadius: BorderRadius.circular(radius), child: control);
+      if (glass && !underline) {
+        control = AeroGlass(material: s.glass ?? AeroGlassMaterial.regular, borderRadius: BorderRadius.circular(radius), child: control);
       }
+
+      // The tab bar node sits inside the focus detector and the scroller:
+      // its direct children must all be tabs.
+      control = Semantics(
+        container: true,
+        role: SemanticsRole.tabBar,
+        label: widget.semanticLabel,
+        explicitChildNodes: true,
+        child: control,
+      );
 
       if (widget.scrollable) {
         control = SingleChildScrollView(
@@ -551,16 +565,6 @@ class _AeroTabsState<T> extends State<AeroTabs<T>> with TickerProviderStateMixin
           child: control,
         );
       }
-
-      // The tab bar node sits inside the focus detector: its direct children
-      // must all be tabs.
-      control = Semantics(
-        container: true,
-        role: SemanticsRole.tabBar,
-        label: widget.semanticLabel,
-        explicitChildNodes: true,
-        child: control,
-      );
 
       control = FocusableActionDetector(
         enabled: _enabled,

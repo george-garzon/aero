@@ -177,8 +177,9 @@ class AeroCard extends StatelessWidget {
       return buildAeroBox(context, s.merge(const AeroStyle(padding: AeroInsets.all(0), clip: true)), child: content);
     });
 
-    if (selected) card = _SelectionRing(radius: radius, child: card);
-    if (!enabled) card = Opacity(opacity: 0.5, child: card);
+    // Always in the tree, so selecting a card never rebuilds its content's state.
+    card = _SelectionRing(selected: selected, radius: radius, child: card);
+    card = Opacity(opacity: enabled ? 1 : 0.5, child: card);
 
     if (!hasHandlers) {
       return selected ? Semantics(container: true, selected: true, child: card) : card;
@@ -196,11 +197,12 @@ class AeroCard extends StatelessWidget {
   }
 }
 
-/// The selected card's accent ring. Fades in on first build; instant under
-/// reduced motion.
+/// The selected card's accent ring. Fades in and out; instant under reduced
+/// motion.
 class _SelectionRing extends StatelessWidget {
-  const _SelectionRing({required this.radius, required this.child});
+  const _SelectionRing({required this.selected, required this.radius, required this.child});
 
+  final bool selected;
   final double radius;
   final Widget child;
 
@@ -209,12 +211,12 @@ class _SelectionRing extends StatelessWidget {
     final theme = AeroTheme.of(context);
     final reduce = aeroReduceMotion(context);
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: reduce ? 1 : 0, end: 1),
+      tween: Tween(begin: 0, end: selected ? 1 : 0),
       duration: reduce ? Duration.zero : theme.motion.fast,
       curve: theme.motion.standard,
       child: child,
       builder: (context, t, child) => CustomPaint(
-        foregroundPainter: _RingPainter(color: theme.colors.accent.withValues(alpha: theme.colors.accent.a * t), radius: radius),
+        foregroundPainter: t == 0 ? null : _RingPainter(color: theme.colors.accent.withValues(alpha: theme.colors.accent.a * t), radius: radius),
         child: child,
       ),
     );
