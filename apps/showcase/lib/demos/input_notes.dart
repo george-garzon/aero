@@ -1,4 +1,5 @@
 import 'package:aero_kit/aero_kit.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// A text area that grows with its text, with a live character count.

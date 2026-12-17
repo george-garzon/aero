@@ -1,6 +1,8 @@
-import 'package:flutter/widgets.dart';
-
 import '../screens/travel/travel_dashboard.dart';
+import 'accordion_expandable_card.dart';
+import 'accordion_faq.dart';
+import 'action_sheet_share.dart';
+import 'alert_variants.dart';
 import 'area_chart_axes.dart';
 import 'area_chart_default.dart';
 import 'area_chart_gradient.dart';
@@ -11,22 +13,65 @@ import 'area_chart_linear.dart';
 import 'area_chart_stacked.dart';
 import 'area_chart_stacked_expanded.dart';
 import 'area_chart_step.dart';
+import 'avatar_people.dart';
 import 'badge_variants.dart';
+import 'bar_chart_horizontal.dart';
+import 'bar_chart_interactive.dart';
 import 'bottom_sheet_basic.dart';
+import 'bottom_sheet_controller.dart';
+import 'button_group.dart';
 import 'button_states.dart';
 import 'button_variants.dart';
 import 'card_basic.dart';
+import 'card_selectable.dart';
+import 'carousel_featured.dart';
 import 'checkbox_extras.dart';
+import 'chips_filters.dart';
+import 'context_menu_preview.dart';
+import 'dialog_async.dart';
 import 'dialog_confirm.dart';
+import 'dialog_full_screen.dart';
+import 'empty_state_trips.dart';
 import 'glass_map.dart';
 import 'glass_surfaces.dart';
 import 'input_form.dart';
+import 'input_notes.dart';
+import 'line_chart_multiple.dart';
+import 'list_settings.dart';
+import 'menu_actions.dart';
+import 'nav_bar_actions.dart';
 import 'nav_bar_floating.dart';
+import 'otp_field_verify.dart';
+import 'package:flutter/widgets.dart';
+import 'pie_chart_basic.dart';
+import 'pie_chart_donut.dart';
+import 'popover_fare.dart';
+import 'progress_variants.dart';
+import 'radio_group_fares.dart';
+import 'rating_review.dart';
+import 'refresh_inbox.dart';
+import 'scaffold_tabs.dart';
+import 'scroll_edge_lists.dart';
+import 'select_country.dart';
+import 'separator_basic.dart';
 import 'skeleton_loading.dart';
+import 'slider_filters.dart';
+import 'sparkline_trends.dart';
+import 'stat_tiles.dart';
+import 'stepper_passengers.dart';
 import 'style_utilities.dart';
+import 'swipe_actions_inbox.dart';
 import 'switch_settings.dart';
+import 'switch_variants.dart';
 import 'tabs_basic.dart';
+import 'tabs_underline.dart';
+import 'timeline_flight.dart';
 import 'toast_feedback.dart';
+import 'toast_loading.dart';
+import 'toggle_group_views.dart';
+import 'tooltip_toolbar.dart';
+import 'top_bar_large.dart';
+
 
 /// A demo the gallery shows and the docs embed by id (`?demo=<id>&embed=1`).
 class Demo {
@@ -73,6 +118,51 @@ final List<Demo> demos = [
   Demo('area-chart-icons', 'Area chart: icons', 'Icons in place of swatches in the legend and tooltip.', (_) => const AreaChartIconsDemo()),
   Demo('area-chart-gradient', 'Area chart: gradient', 'Stacked areas with a fading gradient fill.', (_) => const AreaChartGradientDemo()),
   Demo('area-chart-axes', 'Area chart: axes', 'A vertical axis with three ticks.', (_) => const AreaChartAxesDemo()),
+  Demo('slider-filters', 'Slider', 'A price range, a stepped glass slider and a small continuous one.', (_) => const SliderFiltersDemo()),
+  Demo('radio-group-fares', 'Radio group', 'Fare cards with prices and a plain seat list.', (_) => const RadioGroupFaresDemo()),
+  Demo('stepper-passengers', 'Stepper', 'Passenger counts; hold to step faster.', (_) => const StepperPassengersDemo()),
+  Demo('toggle-group-views', 'Toggle group', 'A sliding view switcher and joined amenity toggles.', (_) => const ToggleGroupViewsDemo()),
+  Demo('select-country', 'Select', 'A searchable country sheet and a short cabin list.', (_) => const SelectCountryDemo()),
+  Demo('otp-field-verify', 'OTP field', 'A six-digit code that shakes when wrong.', (_) => const OtpFieldVerifyDemo()),
+  Demo('chips-filters', 'Chips', 'Scrolling filter chips, a single choice and a tag field.', (_) => const ChipsFiltersDemo()),
+  Demo('rating-review', 'Rating', 'Half-star rating and a read-only average.', (_) => const RatingReviewDemo()),
+  Demo('popover-fare', 'Popover', 'A fare breakdown anchored to its button.', (_) => const PopoverFareDemo()),
+  Demo('menu-actions', 'Menu', 'An actions menu and two dropdowns.', (_) => const MenuActionsDemo()),
+  Demo('tooltip-toolbar', 'Tooltip', 'Icon buttons with tooltips on long-press, hover or focus.', (_) => const TooltipToolbarDemo()),
+  Demo('context-menu-preview', 'Context menu', 'Long-press a card: it lifts over a blurred backdrop.', (_) => const ContextMenuPreviewDemo()),
+  Demo('action-sheet-share', 'Action sheet', 'Share choices with a destructive action and Cancel.', (_) => const ActionSheetShareDemo()),
+  Demo('alert-variants', 'Alert', 'A dismissible warning, a success and an inline error.', (_) => const AlertVariantsDemo()),
+  Demo('progress-variants', 'Progress', 'Bar, ring, steps and a meter.', (_) => const ProgressVariantsDemo()),
+  Demo('empty-state-trips', 'Empty state', 'No trips yet, and the failed-load variant.', (_) => const EmptyStateTripsDemo()),
+  Demo('list-settings', 'List', 'A grouped settings screen with icon chips, toggle rows, values and a destructive row.', (_) => const ListSettingsDemo()),
+  Demo('swipe-actions-inbox', 'Swipe actions', 'Swipe a trip left to delete or mute, right to pin. A long swipe deletes.', (_) => const SwipeActionsInboxDemo()),
+  Demo('accordion-faq', 'Accordion', 'Baggage questions on a card, one open at a time.', (_) => const AccordionFaqDemo()),
+  Demo('accordion-expandable-card', 'Expandable card', 'Trip cards that open on a bouncy spring to show the itinerary.', (_) => const AccordionExpandableCardDemo()),
+  Demo('separator-basic', 'Separator', 'Labelled, inset and vertical hairlines.', (_) => const SeparatorBasicDemo()),
+  Demo('top-bar-large', 'Top bar', 'A large title collapses into a bar that turns to glass.', (_) => const TopBarLargeDemo(), fullBleed: true),
+  Demo('scaffold-tabs', 'Scaffold', 'Top bar, list under glass, floating nav bar.', (_) => const ScaffoldTabsDemo(), fullBleed: true),
+  Demo('carousel-featured', 'Carousel', 'Snapping slides with page dots and autoplay.', (_) => const CarouselFeaturedDemo()),
+  Demo('refresh-inbox', 'Pull to refresh', 'Pull down, or press Refresh, to fetch messages.', (_) => const RefreshInboxDemo(), fullBleed: true),
+  Demo('scroll-edge-lists', 'Scroll edge', 'Edges fade or blur only where there is more to scroll.', (_) => const ScrollEdgeListsDemo()),
+  Demo('bar-chart-interactive', 'Bar chart', 'Grouped columns with a legend; tap a month to select it.', (_) => const BarChartInteractiveDemo()),
+  Demo('bar-chart-horizontal', 'Bar chart: horizontal and negative', 'Horizontal bars with a value axis, and stacked revenue over refunds.', (_) => const BarChartHorizontalDemo()),
+  Demo('line-chart-multiple', 'Line chart', 'Two lines with dots and a dashed target; the data swap morphs the lines.', (_) => const LineChartMultipleDemo()),
+  Demo('pie-chart-donut', 'Pie chart: donut', 'A donut with the total in its hole; tap a slice and it pops out.', (_) => const PieChartDonutDemo()),
+  Demo('pie-chart-basic', 'Pie chart', 'A pie with a tooltip showing each share and value.', (_) => const PieChartBasicDemo()),
+  Demo('avatar-people', 'Avatar', 'Sizes, presence, a ring, a rounded place avatar and a +N group.', (_) => const AvatarPeopleDemo()),
+  Demo('stat-tiles', 'Stat', 'Numbers that count up, with deltas, sparklines and a compact row.', (_) => const StatTilesDemo()),
+  Demo('sparkline-trends', 'Sparkline', 'Line, area and bar sparklines beside their numbers.', (_) => const SparklineTrendsDemo()),
+  Demo('timeline-flight', 'Timeline', "A flight's status; the connector grows to the current step.", (_) => const TimelineFlightDemo()),
+  Demo('button-group', 'Button group', 'Joined groups, a destructive outline, xs size and tinted glass.', (_) => const ButtonGroupDemo()),
+  Demo('card-selectable', 'Card: selectable', 'Fare cards picked from a set, and a card with a media header.', (_) => const CardSelectableDemo()),
+  Demo('input-notes', 'Input: text area', 'A text area that grows with its text, with a character counter.', (_) => const InputNotesDemo()),
+  Demo('switch-variants', 'Switch variants', 'Label rows, a small switch, and loading while a change saves.', (_) => const SwitchVariantsDemo()),
+  Demo('nav-bar-actions', 'Navigation bar: actions', 'Badge counts, a centre action, and hide on scroll.', (_) => const NavBarActionsDemo(), fullBleed: true),
+  Demo('tabs-underline', 'Tabs: underline', 'Underline tabs and a scrollable row of many tabs.', (_) => const TabsUnderlineDemo()),
+  Demo('bottom-sheet-controller', 'Bottom sheet: controller', 'Pinned header and footer; a controller expands and closes it.', (_) => const BottomSheetControllerDemo()),
+  Demo('dialog-async', 'Dialog: tones and async', 'Alert tones and an action that waits, fails and shakes.', (_) => const DialogAsyncDemo()),
+  Demo('dialog-full-screen', 'Dialog: full screen', 'A full-screen form whose Save waits for its request.', (_) => const DialogFullScreenDemo()),
+  Demo('toast-loading', 'Toast: loading', 'A loading toast that resolves to success or error.', (_) => const ToastLoadingDemo()),
   Demo('style-utilities', 'Styling', 'Utility classes and the typed API, side by side.', (_) => const StyleUtilitiesDemo()),
   Demo('travel-dashboard', 'Travel dashboard', 'Map, route, countdown, itinerary and fares in a draggable sheet.',
       (_) => const TravelDashboard(), fullBleed: true),

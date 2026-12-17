@@ -196,13 +196,24 @@ class AeroChip extends StatelessWidget {
       );
     }
 
+    void remove() {
+      aeroHaptic(context, haptic);
+      onRemove!();
+    }
+
     // The chip is drawn 32 tall and centred in a box at least the theme's
     // touch target tall, so it stays compact but is easy to hit.
     Widget chip = ConstrainedBox(
       constraints: BoxConstraints(minHeight: theme.minTouchTarget),
       child: Center(widthFactor: 1, child: Builder(builder: visual)),
     );
-    if (inMutuallyExclusiveGroup) chip = Semantics(inMutuallyExclusiveGroup: true, child: chip);
+    // The label is announced once, by the chip's own node; the remove
+    // action lives on that node too, so it is offered with the chip.
+    chip = Semantics(
+      inMutuallyExclusiveGroup: inMutuallyExclusiveGroup ? true : null,
+      customSemanticsActions: removable ? {CustomSemanticsAction(label: 'Remove $label'): remove} : null,
+      child: ExcludeSemantics(child: chip),
+    );
 
     if (selectable) {
       chip = AeroPressable(
@@ -215,21 +226,15 @@ class AeroChip extends StatelessWidget {
         child: chip,
       );
     } else {
-      chip = Semantics(container: true, label: semanticLabel ?? label, excludeSemantics: true, child: chip);
+      chip = Semantics(container: true, label: semanticLabel ?? label, child: chip);
     }
     if (!removable) return chip;
-
-    void remove() {
-      aeroHaptic(context, haptic);
-      onRemove!();
-    }
 
     // The remove target is a full touch target centred on the cross; it
     // overhangs the chip's end a little, so the chip keeps that much margin.
     final hit = theme.minTouchTarget;
     final overhang = math.max(0.0, (hit - crossWidth) / 2 - 2);
     return Semantics(
-      customSemanticsActions: {CustomSemanticsAction(label: 'Remove $label'): remove},
       child: Stack(
         children: [
           Padding(

@@ -174,9 +174,9 @@ void main() {
 
     test('unknown items are reported with what exists', () async {
       await aero(['init']);
-      final r = await aero(['add', 'carousel']);
+      final r = await aero(['add', 'hologram']);
       expect(r.code, 1);
-      expect(r.err, contains('Unknown item "carousel"'));
+      expect(r.err, contains('Unknown item "hologram"'));
       expect(r.err, contains('button'));
     });
 

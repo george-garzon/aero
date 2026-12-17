@@ -4,6 +4,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -173,6 +174,8 @@ class _AeroRatingState extends State<AeroRating> with SingleTickerProviderStateM
       stars = GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
+        // A drag counts from where the finger landed, not where it crossed the slop.
+        dragStartBehavior: DragStartBehavior.down,
         onTapDown: (d) => _set(_valueAt(d.localPosition.dx, width)),
         onHorizontalDragStart: (d) => _set(_valueAt(d.localPosition.dx, width)),
         onHorizontalDragUpdate: (d) => _set(_valueAt(d.localPosition.dx, width)),

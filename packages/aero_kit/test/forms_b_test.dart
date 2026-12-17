@@ -297,7 +297,8 @@ void main() {
       await tester.pumpWidget(otp(null, reduce: true));
       await tester.tap(find.byType(TextField));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      // Past the text field's own 167 ms focus transition.
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.hasRunningAnimations, isFalse);
     });
 

@@ -450,7 +450,8 @@
       ],
       "dependencies": [],
       "registryDependencies": [
-        "core"
+        "core",
+        "chart-core"
       ],
       "platforms": [
         "ios",
@@ -473,6 +474,1046 @@
         "area-chart-axes"
       ],
       "docs": "/docs/components/area-chart"
+    },
+    {
+      "id": "slider",
+      "type": "component",
+      "title": "Slider",
+      "description": "A slider and range slider; the thumb springs to taps and turns to glass while dragged.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/slider.dart",
+          "target": "components/slider.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "slider-filters"
+      ],
+      "docs": "/docs/components/slider"
+    },
+    {
+      "id": "radio-group",
+      "type": "component",
+      "title": "Radio Group",
+      "description": "One choice from a short list, as rows or cards, with a spring dot and arrow-key selection.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/radio_group.dart",
+          "target": "components/radio_group.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "radio-group-fares"
+      ],
+      "docs": "/docs/components/radio-group"
+    },
+    {
+      "id": "stepper",
+      "type": "component",
+      "title": "Stepper",
+      "description": "A − value + control with press-and-hold repeat that speeds up and a value that rolls in.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/stepper.dart",
+          "target": "components/stepper.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "stepper-passengers"
+      ],
+      "docs": "/docs/components/stepper"
+    },
+    {
+      "id": "toggle-group",
+      "type": "component",
+      "title": "Toggle Group",
+      "description": "Icon or text toggles, single or multiple, with a sliding spring pill and joined multi-select pills.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/toggle_group.dart",
+          "target": "components/toggle_group.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "toggle-group-views"
+      ],
+      "docs": "/docs/components/toggle-group"
+    },
+    {
+      "id": "select",
+      "type": "component",
+      "title": "Select",
+      "description": "A field that opens a bottom sheet of options, optionally searchable.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/select.dart",
+          "target": "components/select.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "input",
+        "bottom-sheet"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "select-country"
+      ],
+      "docs": "/docs/components/select"
+    },
+    {
+      "id": "otp-field",
+      "type": "component",
+      "title": "OTP Field",
+      "description": "A one-time-code field drawn as cells, with paste, autofill and an error shake.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/otp_field.dart",
+          "target": "components/otp_field.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "otp-field-verify"
+      ],
+      "docs": "/docs/components/otp-field"
+    },
+    {
+      "id": "chips",
+      "type": "component",
+      "title": "Chips",
+      "description": "Selectable and removable chips, chip groups, and a tag input.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/chips.dart",
+          "target": "components/chips.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "chips-filters"
+      ],
+      "docs": "/docs/components/chips"
+    },
+    {
+      "id": "rating",
+      "type": "component",
+      "title": "Rating",
+      "description": "A star rating you tap or drag, with half stars and a read-only mode.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/rating.dart",
+          "target": "components/rating.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "rating-review"
+      ],
+      "docs": "/docs/components/rating"
+    },
+    {
+      "id": "popover",
+      "type": "component",
+      "title": "Popover",
+      "description": "A floating panel anchored to a trigger; shared placement engine that flips, clamps to the safe area and avoids the keyboard.",
+      "category": "overlays",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/popover.dart",
+          "target": "components/popover.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "popover-fare"
+      ],
+      "docs": "/docs/components/popover"
+    },
+    {
+      "id": "menu",
+      "type": "component",
+      "title": "Menu",
+      "description": "Action menus (showAeroMenu) with press-and-slide selection and keyboard navigation, plus AeroDropdown.",
+      "category": "overlays",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/menu.dart",
+          "target": "components/menu.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "popover"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "menu-actions"
+      ],
+      "docs": "/docs/components/menu"
+    },
+    {
+      "id": "tooltip",
+      "type": "component",
+      "title": "Tooltip",
+      "description": "A short label on long-press, hover or keyboard focus.",
+      "category": "overlays",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/tooltip.dart",
+          "target": "components/tooltip.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "popover"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "tooltip-toolbar"
+      ],
+      "docs": "/docs/components/tooltip"
+    },
+    {
+      "id": "context-menu",
+      "type": "component",
+      "title": "Context Menu",
+      "description": "Long-press lifts a preview over a blurred backdrop with a menu; secondary click and Shift+F10 too.",
+      "category": "overlays",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/context_menu.dart",
+          "target": "components/context_menu.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "popover",
+        "menu"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "context-menu-preview"
+      ],
+      "docs": "/docs/components/context-menu"
+    },
+    {
+      "id": "action-sheet",
+      "type": "component",
+      "title": "Action Sheet",
+      "description": "A short list of choices from the bottom of the screen, with a separate Cancel.",
+      "category": "overlays",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/action_sheet.dart",
+          "target": "components/action_sheet.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "dialog",
+        "button",
+        "bottom-sheet"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "action-sheet-share"
+      ],
+      "docs": "/docs/components/action-sheet"
+    },
+    {
+      "id": "alert",
+      "type": "component",
+      "title": "Alert",
+      "description": "An inline message about the current screen in four tones and four variants.",
+      "category": "feedback",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/alert.dart",
+          "target": "components/alert.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "alert-variants"
+      ],
+      "docs": "/docs/components/alert"
+    },
+    {
+      "id": "progress",
+      "type": "component",
+      "title": "Progress",
+      "description": "Bar, ring, segmented steps and a meter, all springing to new values.",
+      "category": "feedback",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/progress.dart",
+          "target": "components/progress.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "progress-variants"
+      ],
+      "docs": "/docs/components/progress"
+    },
+    {
+      "id": "empty-state",
+      "type": "component",
+      "title": "Empty State",
+      "description": "Icon, title, sentence and actions for an empty list, first run or failed load.",
+      "category": "feedback",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/empty_state.dart",
+          "target": "components/empty_state.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "empty-state-trips"
+      ],
+      "docs": "/docs/components/empty-state"
+    },
+    {
+      "id": "list",
+      "type": "component",
+      "title": "List",
+      "description": "Grouped rows for settings and menus: inset or plain sections with headers, footers, icons, values, chevrons, toggle rows and hairlines that line up with the title.",
+      "category": "layout",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/list.dart",
+          "target": "components/list.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "list-settings"
+      ],
+      "docs": "/docs/components/list"
+    },
+    {
+      "id": "swipe-actions",
+      "type": "component",
+      "title": "Swipe actions",
+      "description": "Swipe a row sideways to reveal actions, with a full swipe that runs the primary one. Rubber-banding, velocity-aware springs, one row open at a time, screen-reader and keyboard access.",
+      "category": "actions",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/swipe_actions.dart",
+          "target": "components/swipe_actions.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "swipe-actions-inbox"
+      ],
+      "docs": "/docs/components/swipe-actions"
+    },
+    {
+      "id": "accordion",
+      "type": "component",
+      "title": "Accordion",
+      "description": "Headers that open in place on an interruptible spring, plus an expandable card and a bare collapsible.",
+      "category": "layout",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/accordion.dart",
+          "target": "components/accordion.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "card"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "accordion-faq",
+        "accordion-expandable-card"
+      ],
+      "docs": "/docs/components/accordion"
+    },
+    {
+      "id": "separator",
+      "type": "component",
+      "title": "Separator",
+      "description": "A hairline between content, horizontal or vertical, optionally labelled (“or”).",
+      "category": "layout",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/separator.dart",
+          "target": "components/separator.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "separator-basic"
+      ],
+      "docs": "/docs/components/separator"
+    },
+    {
+      "id": "top-bar",
+      "type": "component",
+      "title": "Top bar",
+      "description": "Collapsing large-title top bar that turns to glass once content scrolls under it.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/top_bar.dart",
+          "target": "components/top_bar.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "button"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "top-bar-large"
+      ],
+      "docs": "/docs/components/top-bar"
+    },
+    {
+      "id": "scaffold",
+      "type": "component",
+      "title": "Scaffold",
+      "description": "Page scaffold: top bar, body scrolling under glass bars, bottom nav bar, safe areas and keyboard insets.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/scaffold.dart",
+          "target": "components/scaffold.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "top-bar",
+        "nav-bar"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "scaffold-tabs"
+      ],
+      "docs": "/docs/components/scaffold"
+    },
+    {
+      "id": "carousel",
+      "type": "component",
+      "title": "Carousel",
+      "description": "Snapping carousel with peeking neighbours, page dots, keyboard and optional autoplay.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/carousel.dart",
+          "target": "components/carousel.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "carousel-featured"
+      ],
+      "docs": "/docs/components/carousel"
+    },
+    {
+      "id": "refresh",
+      "type": "component",
+      "title": "Pull to refresh",
+      "description": "Pull-to-refresh with a glass progress disc, haptic at threshold, and a screen-reader action.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/refresh.dart",
+          "target": "components/refresh.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "refresh-inbox"
+      ],
+      "docs": "/docs/components/refresh"
+    },
+    {
+      "id": "scroll-edge",
+      "type": "component",
+      "title": "Scroll edge",
+      "description": "Fade or blur at scroll edges that only shows where content is scrolled past.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/scroll_edge.dart",
+          "target": "components/scroll_edge.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "scroll-edge-lists"
+      ],
+      "docs": "/docs/components/scroll-edge"
+    },
+    {
+      "id": "chart-core",
+      "type": "component",
+      "title": "Chart Core",
+      "description": "The pieces every Aero chart shares: series and axis config, nice ticks, curves, the tooltip card, the legend and the scrub, tap and keyboard interaction layer with its semantics.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/chart_core.dart",
+          "target": "components/chart_core.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ]
+    },
+    {
+      "id": "bar-chart",
+      "type": "component",
+      "title": "Bar Chart",
+      "description": "Grouped, stacked and expanded bar charts, vertical or horizontal, with negative values, a staggered grow-in, tap to select, a tooltip and a legend.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/bar_chart.dart",
+          "target": "components/bar_chart.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "chart-core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "bar-chart-interactive",
+        "bar-chart-horizontal"
+      ],
+      "docs": "/docs/components/bar-chart"
+    },
+    {
+      "id": "line-chart",
+      "type": "component",
+      "title": "Line Chart",
+      "description": "Line charts with natural, linear and step curves, dots, dashed series, a draw-in reveal, a scrubbable tooltip and a legend. Data changes morph the lines.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/line_chart.dart",
+          "target": "components/line_chart.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "chart-core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "line-chart-multiple"
+      ],
+      "docs": "/docs/components/line-chart"
+    },
+    {
+      "id": "pie-chart",
+      "type": "component",
+      "title": "Pie Chart",
+      "description": "Pie and donut charts that sweep in, pop the selected slice out on a spring and count the total in the hole, with a tooltip, a legend and per-slice semantics.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/pie_chart.dart",
+          "target": "components/pie_chart.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "chart-core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "pie-chart-donut",
+        "pie-chart-basic"
+      ],
+      "docs": "/docs/components/pie-chart"
+    },
+    {
+      "id": "avatar",
+      "type": "component",
+      "title": "Avatar",
+      "description": "A photo or initials on a stable chart color, with a presence dot and ring, and a group that overlaps and collapses into +N.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/avatar.dart",
+          "target": "components/avatar.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "avatar-people"
+      ],
+      "docs": "/docs/components/avatar"
+    },
+    {
+      "id": "sparkline",
+      "type": "component",
+      "title": "Sparkline",
+      "description": "A word-sized line, area or bar chart without axes that reveals once and reads as a one-line trend summary.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/sparkline.dart",
+          "target": "components/sparkline.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "sparkline-trends"
+      ],
+      "docs": "/docs/components/sparkline"
+    },
+    {
+      "id": "stat",
+      "type": "component",
+      "title": "Stat",
+      "description": "A key number that counts up, with a label, an icon, a colored delta badge and a sparkline, as a card, glass, plain or compact row.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/stat.dart",
+          "target": "components/stat.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "card",
+        "sparkline"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "stat-tiles"
+      ],
+      "docs": "/docs/components/stat"
+    },
+    {
+      "id": "timeline",
+      "type": "component",
+      "title": "Timeline",
+      "description": "A vertical sequence of done, current and upcoming steps with a connector that fills on a spring and a softly pulsing current dot.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/timeline.dart",
+          "target": "components/timeline.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "timeline-flight"
+      ],
+      "docs": "/docs/components/timeline"
     }
   ]
 }
