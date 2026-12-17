@@ -1,0 +1,25 @@
+name: aero_kit
+description: >-
+  A mobile-first UI toolkit for Flutter: semantic tokens, utility styling,
+  spring motion and source-owned components.
+version: 0.1.0-dev.1
+repository: https://github.com/george-garzon/aero
+issue_tracker: https://github.com/george-garzon/aero/issues
+# Not published yet. Remove before the first release.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+# No third-party runtime dependencies, on purpose: these files are copied into
+# apps by the CLI, and every dependency here would become theirs.
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

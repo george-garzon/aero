@@ -1,0 +1,182 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+/* `dark:` follows <html data-theme="dark">, set before paint by the head script. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Token values and the type scale are adapted from Liquid Glass UI (MIT, see THIRD_PARTY_NOTICES.md). */
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.5;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.5;
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.5;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.55;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.7;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.6;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.25;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+:root {
+  --background: #fbfbfc;
+  --foreground: #0b0b0c;
+  --muted: #f3f3f5;
+  --muted-foreground: #5f5f68;
+  --faint: #6b6b73;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+  --stage: #ececee;
+  --code: #f6f6f7;
+  --surface: #ffffff;
+  --brand: #4f46e5;
+  --ring: #4f46e5;
+  --rail: rgba(10, 20, 40, 0.075);
+  --node: rgba(10, 20, 40, 0.2);
+  --ok: #15803d;
+  --warn: #9a5b00;
+  --tok-keyword: #b4237e;
+  --tok-string: #0a7d55;
+  --tok-type: #2463d6;
+  --tok-number: #8a4f00;
+  --tok-comment: #6e6e76;
+}
+
+[data-theme='dark'] {
+  --background: #08090a;
+  --foreground: #f4f4f5;
+  --muted: #141518;
+  --muted-foreground: #a0a0aa;
+  --faint: #8a8b93;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --stage: #121315;
+  --code: #0d0e10;
+  --surface: #0d0e10;
+  --brand: #a5b4fc;
+  --ring: #818cf8;
+  --rail: rgba(220, 230, 255, 0.08);
+  --node: rgba(220, 230, 255, 0.24);
+  --ok: #4ade80;
+  --warn: #f2c27b;
+  --tok-keyword: #f37ac2;
+  --tok-string: #6fd3a3;
+  --tok-type: #8fb8ff;
+  --tok-number: #f2c27b;
+  --tok-comment: #8a8a94;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-stage: var(--stage);
+  --color-code: var(--code);
+  --color-surface: var(--surface);
+  --color-rail: var(--rail);
+  --color-brand: var(--brand);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 25%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button,
+  a,
+  [role='tab'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Press: 0.96, never when disabled; carries the one transition list. */
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  &:not(:disabled):active {
+    scale: 0.96;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:not(:disabled):active {
+      scale: 1;
+    }
+  }
+}
+
+.tok-keyword { color: var(--tok-keyword); }
+.tok-string { color: var(--tok-string); }
+.tok-type { color: var(--tok-type); }
+.tok-number { color: var(--tok-number); }
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+
+/* The frame: faint rails, full-bleed dividers, a rivet where they meet. */
+.rivet {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--node);
+  pointer-events: none;
+}
+
+/* Entrance: CSS only, so it runs before hydration. Opacity only under reduced motion. */
+@keyframes rise-in {
+  from { opacity: 0; filter: blur(8px); transform: translateY(var(--rise, 16px)); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enter { animation: rise-in 0.9s var(--ease-out) both; animation-delay: var(--d, 0s); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter { animation: fade-in 0.3s ease both; }
+}
+.fade { animation: fade-in 0.18s ease both; }
+
+/* Overlays (search, phone menu). */
+@keyframes sheet-in { from { transform: translateX(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-in { animation: sheet-in 0.32s var(--ease-out) both; }
+  .pop-in { animation: pop-in 0.2s var(--ease-out) both; }
+}
+
+.heading-anchor { opacity: 0; transition: opacity 120ms; }
+h2:hover .heading-anchor, h3:hover .heading-anchor, .heading-anchor:focus-visible { opacity: 1; }

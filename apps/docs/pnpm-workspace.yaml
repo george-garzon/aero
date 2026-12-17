@@ -1,0 +1,2 @@
+# Standalone pnpm workspace for the docs site (the repo root is a Dart workspace).
+packages: []

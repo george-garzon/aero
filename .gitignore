@@ -1,0 +1,25 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+pubspec_overrides.yaml
+*.iml
+.idea/
+.flutter-plugins
+.flutter-plugins-dependencies
+coverage/
+**/failures/
+
+# Node / docs
+node_modules/
+apps/docs/dist/
+apps/docs/dist-ssr/
+apps/docs/public/preview/
+apps/docs/src/generated/
+*.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

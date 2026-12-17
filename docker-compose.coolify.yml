@@ -1,0 +1,32 @@
+# Deploys the Aero docs site (with live Flutter previews) on Coolify.
+#
+# In Coolify: new resource → this Git repository → Build Pack "Docker Compose",
+# Base Directory "/", Docker Compose Location "/docker-compose.coolify.yml".
+# Coolify generates a domain for the `docs` service and proxies it to port 80
+# (SERVICE_FQDN_DOCS_80 below); you can replace it under Domains.
+#
+# Optional: set SITE_ORIGIN (e.g. https://aero.example.com) in Environment Variables
+# for absolute canonical URLs, sitemap entries and llms.txt links. It is a build arg:
+# redeploy after changing it.
+#
+# Locally (no Coolify): docker build -f apps/docs/Dockerfile -t aero-docs .
+#                       docker run --rm -p 8080:80 aero-docs   → http://localhost:8080
+
+services:
+  docs:
+    build:
+      context: .
+      dockerfile: apps/docs/Dockerfile
+      args:
+        SITE_ORIGIN: ${SITE_ORIGIN:-}
+    environment:
+      - SERVICE_FQDN_DOCS_80
+    expose:
+      - "80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

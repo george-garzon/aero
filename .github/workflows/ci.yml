@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: true
+      - run: flutter pub get
+      - name: aero_kit
+        working-directory: packages/aero_kit
+        run: flutter analyze && flutter test
+      - name: showcase
+        working-directory: apps/showcase
+        run: flutter analyze && flutter test
+      - name: aero_cli
+        working-directory: packages/aero_cli
+        run: dart analyze && dart test
+      - name: CLI end-to-end
+        run: bash tooling/e2e_cli.sh "$RUNNER_TEMP"
+      - name: Showcase web build (docs previews)
+        working-directory: apps/showcase
+        run: flutter build web --release --base-href /preview/ --no-web-resources-cdn
+
+  docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/docs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/docs/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build

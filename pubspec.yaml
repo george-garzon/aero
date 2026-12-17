@@ -1,0 +1,12 @@
+# Dart pub workspace: one resolution for every Dart/Flutter package in the repo.
+# Run `flutter pub get` here once; each member resolves against this root.
+name: aero_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+
+workspace:
+  - packages/aero_kit
+  - packages/aero_cli
+  - apps/showcase

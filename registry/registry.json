@@ -1,0 +1,478 @@
+{
+  "$schema": "./registry.schema.json",
+  "name": "aero",
+  "version": "0.1.0",
+  "homepage": "https://github.com/george-garzon/aero",
+  "license": "MIT",
+  "items": [
+    {
+      "id": "core",
+      "type": "core",
+      "title": "Core",
+      "description": "Tokens, themes and presets, the style engine, AeroBox and AeroText, motion primitives, the glass material and the AeroApp shell. Every component needs it.",
+      "category": "foundation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/core/tokens.dart",
+          "target": "core/tokens.dart"
+        },
+        {
+          "source": "packages/aero_kit/lib/src/core/theme.dart",
+          "target": "core/theme.dart"
+        },
+        {
+          "source": "packages/aero_kit/lib/src/core/style.dart",
+          "target": "core/style.dart"
+        },
+        {
+          "source": "packages/aero_kit/lib/src/core/motion.dart",
+          "target": "core/motion.dart"
+        },
+        {
+          "source": "packages/aero_kit/lib/src/core/primitives.dart",
+          "target": "core/primitives.dart"
+        },
+        {
+          "source": "packages/aero_kit/lib/src/core/app.dart",
+          "target": "core/app.dart"
+        },
+        {
+          "source": "packages/aero_kit/lib/src/core/glass.dart",
+          "target": "core/glass.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "style-utilities"
+      ],
+      "docs": "/docs/styling"
+    },
+    {
+      "id": "button",
+      "type": "component",
+      "title": "Button",
+      "description": "Text and icon buttons with five variants, three sizes, loading and disabled states, spring press feedback and opt-in haptics.",
+      "category": "actions",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/button.dart",
+          "target": "components/button.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "button-variants",
+        "button-states"
+      ],
+      "docs": "/docs/components/button"
+    },
+    {
+      "id": "card",
+      "type": "component",
+      "title": "Card",
+      "description": "A container for one piece of content, plain or pressable, in elevated, outlined and filled variants.",
+      "category": "layout",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/card.dart",
+          "target": "components/card.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "card-basic"
+      ],
+      "docs": "/docs/components/card"
+    },
+    {
+      "id": "tabs",
+      "type": "component",
+      "title": "Tabs",
+      "description": "A segmented control whose thumb follows the selection on a spring, can be dragged, and is driven by arrow keys.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/tabs.dart",
+          "target": "components/tabs.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "tabs-basic",
+        "glass-map"
+      ],
+      "docs": "/docs/components/tabs"
+    },
+    {
+      "id": "bottom-sheet",
+      "type": "component",
+      "title": "Bottom Sheet",
+      "description": "A modal sheet with detents, spring settling, drag and fling to dismiss, Escape and screen-reader dismissal.",
+      "category": "overlays",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/bottom_sheet.dart",
+          "target": "components/bottom_sheet.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "bottom-sheet-basic",
+        "glass-map"
+      ],
+      "docs": "/docs/components/bottom-sheet"
+    },
+    {
+      "id": "badge",
+      "type": "component",
+      "title": "Badge",
+      "description": "A short status label in neutral, tone, outline and glass variants.",
+      "category": "display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/badge.dart",
+          "target": "components/badge.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "badge-variants"
+      ],
+      "docs": "/docs/components/badge"
+    },
+    {
+      "id": "switch",
+      "type": "component",
+      "title": "Switch",
+      "description": "An on/off toggle you can tap or drag; the knob turns to glass while held.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/switch.dart",
+          "target": "components/switch.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "switch-settings"
+      ],
+      "docs": "/docs/components/switch"
+    },
+    {
+      "id": "checkbox",
+      "type": "component",
+      "title": "Checkbox",
+      "description": "A checkbox whose label and description are part of one tap target.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/checkbox.dart",
+          "target": "components/checkbox.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "checkbox-extras"
+      ],
+      "docs": "/docs/components/checkbox"
+    },
+    {
+      "id": "input",
+      "type": "component",
+      "title": "Input",
+      "description": "A text field with label, helper and error text, a search variant and a clear button.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/input.dart",
+          "target": "components/input.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "input-form"
+      ],
+      "docs": "/docs/components/input"
+    },
+    {
+      "id": "skeleton",
+      "type": "component",
+      "title": "Skeleton",
+      "description": "Loading placeholders that shimmer in step and hold still under reduced motion.",
+      "category": "feedback",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/skeleton.dart",
+          "target": "components/skeleton.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "skeleton-loading"
+      ],
+      "docs": "/docs/components/skeleton"
+    },
+    {
+      "id": "dialog",
+      "type": "component",
+      "title": "Dialog",
+      "description": "A modal confirmation on thick glass that returns the chosen action.",
+      "category": "overlays",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/dialog.dart",
+          "target": "components/dialog.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "button"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "dialog-confirm"
+      ],
+      "docs": "/docs/components/dialog"
+    },
+    {
+      "id": "toast",
+      "type": "component",
+      "title": "Toast",
+      "description": "Short, stacked, swipe-to-dismiss messages over the app, with an optional action.",
+      "category": "feedback",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/toast.dart",
+          "target": "components/toast.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "toast-feedback"
+      ],
+      "docs": "/docs/components/toast"
+    },
+    {
+      "id": "nav-bar",
+      "type": "component",
+      "title": "Navigation bar",
+      "description": "Bottom navigation between top-level destinations, floating on glass or docked.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/nav_bar.dart",
+          "target": "components/nav_bar.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "nav-bar-floating"
+      ],
+      "docs": "/docs/components/nav-bar"
+    },
+    {
+      "id": "area-chart",
+      "type": "component",
+      "title": "Area Chart",
+      "description": "Area charts with natural, linear and step curves, stacking, gradient fills, axes, a scrubbable tooltip and a legend. Data changes morph the shape.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/area_chart.dart",
+          "target": "components/area_chart.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "area-chart-interactive",
+        "area-chart-default",
+        "area-chart-linear",
+        "area-chart-step",
+        "area-chart-legend",
+        "area-chart-stacked",
+        "area-chart-stacked-expanded",
+        "area-chart-icons",
+        "area-chart-gradient",
+        "area-chart-axes"
+      ],
+      "docs": "/docs/components/area-chart"
+    }
+  ]
+}
