@@ -7,8 +7,8 @@ import { GridBackdrop, Stage } from './chrome'
 import { Expand, Monitor, Phone, Play, Reset } from './icons'
 import { useTheme } from './theme'
 
-// Live Flutter previews. Each one is the showcase's Flutter web build in an iframe, started on
-// demand. Only one runs at a time: starting another stops the previous, so the page never
+// Live Flutter previews. Each one is the showcase's Flutter web build in an iframe. A page's hero
+// preview starts on load (autoStart); the others start on demand. Only one runs at a time: starting another stops the previous, so the page never
 // holds more than one Flutter engine.
 
 let active: string | null = null
@@ -27,7 +27,7 @@ const useActive = () =>
     () => null,
   )
 
-// Whether /preview/ was built (pnpm preview:flutter). Checked once, on first Run.
+// Whether /preview/ was built (pnpm preview:flutter). Checked once, on first start.
 let built: Promise<boolean> | null = null
 const checkBuilt = () =>
   (built ??= fetch('/preview/flutter_bootstrap.js', { method: 'HEAD' })
@@ -41,7 +41,20 @@ const isReady = (d: unknown): d is Msg =>
 export const previewUrl = (demo: string, theme: string) => `/preview/index.html?demo=${encodeURIComponent(demo)}&theme=${theme}&preset=minimal&platform=ios&embed=1`
 
 /** The live preview area alone: poster, Run, controls. */
-export function LivePreview({ demo, instance, phone = false, height = 420 }: { demo: string; instance: string; phone?: boolean; height?: number }) {
+export function LivePreview({
+  demo,
+  instance,
+  phone = false,
+  height = 420,
+  autoStart = false,
+}: {
+  demo: string
+  instance: string
+  phone?: boolean
+  height?: number
+  /** Start on mount instead of waiting for Run. Takes over from any preview already running. */
+  autoStart?: boolean
+}) {
   const theme = useTheme()
   const running = useActive() === instance
   const [frame, setFrame] = useState<'mobile' | 'desktop'>(phone ? 'mobile' : 'desktop')
@@ -76,6 +89,25 @@ export function LivePreview({ demo, instance, phone = false, height = 420 }: { d
     setReady(false)
     setActive(instance)
   }
+
+  // Latest theme for the auto-start below, without re-running it on theme changes.
+  const themeNow = useRef(theme)
+  themeNow.current = theme
+  useEffect(() => {
+    if (!autoStart) return
+    let cancelled = false
+    checkBuilt().then((ok) => {
+      if (cancelled) return
+      if (!ok) return setMissing(true)
+      startTheme.current = themeNow.current
+      setReady(false)
+      setActive(instance)
+    })
+    return () => {
+      cancelled = true
+      if (active === instance) setActive(null)
+    }
+  }, [autoStart, instance])
 
   const w = frame === 'mobile' ? 390 : undefined
   return (
@@ -177,7 +209,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
 }
 
 /** A demo: Preview | Code tabs. The code is the checked-in Dart file itself. */
-export function DemoTabs({ id, instance, title, phone }: { id: string; instance: string; title?: string; phone?: boolean }) {
+export function DemoTabs({ id, instance, title, phone, autoStart }: { id: string; instance: string; title?: string; phone?: boolean; autoStart?: boolean }) {
   const demo = DEMOS[id]
   if (!demo) throw new Error(`Unknown demo "${id}"`)
   const [tab, setTab] = useState<'preview' | 'code'>('preview')
@@ -213,7 +245,7 @@ export function DemoTabs({ id, instance, title, phone }: { id: string; instance:
       </div>
       {/* The preview stays mounted so a running Flutter app keeps its state while you read the code. */}
       <div id={`${instance}-panel-preview`} role="tabpanel" aria-labelledby={`${instance}-tab-preview`} hidden={tab !== 'preview'}>
-        <LivePreview demo={id} instance={instance} phone={phone} height={phone ? 640 : 380} />
+        <LivePreview demo={id} instance={instance} phone={phone} height={phone ? 640 : 380} autoStart={autoStart} />
       </div>
       <div id={`${instance}-panel-code`} role="tabpanel" aria-labelledby={`${instance}-tab-code`} hidden={tab !== 'code'}>
         <div className="flex items-center justify-between border-b border-border pr-1 pl-4">

@@ -90,11 +90,11 @@ for (const href of links) {
   await page.click('[role="tab"]:has-text("code") >> nth=0')
   if (!(await page.isVisible('text=showAeroSheet<String>'))) failures.push('Code tab does not show the Dart source')
   await page.click('[role="tab"]:has-text("preview") >> nth=0')
-  await page.click('button:has-text("Run live preview") >> nth=0')
+  // The hero preview starts by itself on page load: no Run click.
   await page.waitForTimeout(800)
   const live = await page.$('iframe[title^="Live Flutter preview"]')
   const fallback = await page.isVisible('text=pnpm preview:flutter')
-  if (!live && !fallback) failures.push('Run live preview showed neither the iframe nor the not-built fallback')
+  if (!live && !fallback) failures.push('hero live preview did not start on load (neither the iframe nor the not-built fallback)')
   console.log(`live preview: ${live ? 'iframe started' : 'not built (fallback shown)'}`)
   if (live) {
     // Give the Flutter engine time to boot, then look at what it drew.

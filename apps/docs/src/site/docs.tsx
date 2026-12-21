@@ -435,7 +435,7 @@ export function DocArticle({ page }: { page: Page }) {
         {page.hero && (
           <section aria-labelledby={page.group === 'start' ? undefined : 'preview'}>
             {page.group !== 'start' && <h2 id="preview" className="sr-only scroll-mt-20">Preview</h2>}
-            <DemoTabs id={page.hero} instance={`${page.path}-hero`} phone={page.hero === 'travel-dashboard'} />
+            <DemoTabs id={page.hero} instance={`${page.path}-hero`} phone={page.hero === 'travel-dashboard'} autoStart />
           </section>
         )}
         {page.blocks.map((b, k) => (

@@ -25,7 +25,7 @@ Full build with previews: `pnpm preview:flutter && pnpm build`.
 
 ## Live previews
 
-`/preview/index.html?demo=<id>&theme=light|dark&preset=minimal|native&platform=ios|android&embed=1`. Started on demand; one runs at a time. The page posts `{source:'aero-docs', type:'aero:theme', theme}` to the iframe (same origin only) after it receives `{source:'aero-preview', type:'aero:ready', demo}`.
+`/preview/index.html?demo=<id>&theme=light|dark&preset=minimal|native&platform=ios|android&embed=1`. A page's hero preview starts on load; the others start on demand with Run. One runs at a time. The page posts `{source:'aero-docs', type:'aero:theme', theme}` to the iframe (same origin only) after it receives `{source:'aero-preview', type:'aero:ready', demo}`.
 
 ## Hosting
 
