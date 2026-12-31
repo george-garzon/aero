@@ -337,6 +337,41 @@ void main() {
     });
   });
 
+  group('shaders', () {
+    const listed = '''
+name: demo_app
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  shaders:
+    - lib/aero/core/aero_glass.frag
+''';
+
+    test('init copies the glass shader, keeps it out of the barrel and says how to list it', () async {
+      final r = await aero(['init']);
+      expect(r.code, 0, reason: '$r');
+      expect(exists('lib/aero/core/aero_glass.frag'), isTrue);
+      expect(read('lib/aero/aero.dart'), isNot(contains('.frag')));
+      expect(r.out, contains('- lib/aero/core/aero_glass.frag'));
+      expect(read('pubspec.yaml'), isNot(contains('shaders')));
+      expect((await aero(['doctor'])).out, contains('not listed under'));
+    });
+
+    test('says nothing once pubspec.yaml lists it', () async {
+      File(p.join(app.path, 'pubspec.yaml')).writeAsStringSync(listed);
+      expect((await aero(['init'])).out, isNot(contains('shaders:')));
+      expect((await aero(['doctor'])).out, isNot(contains('not listed under')));
+    });
+
+    test('a commented-out or similar entry does not count', () {
+      const path = 'lib/aero/core/aero_glass.frag';
+      expect(undeclaredShaders('flutter:\n  shaders:\n    # - $path\n', [path]), [path]);
+      expect(undeclaredShaders('flutter:\n  shaders:\n    - $path.bak\n', [path]), [path]);
+      expect(undeclaredShaders('flutter:\n  shaders:\n    - "$path" # glass\n', [path, 'lib/a.dart']), isEmpty);
+    });
+  });
+
   test('unifiedDiff', () {
     expect(unifiedDiff('a\nb\nc', 'a\nb\nc'), isEmpty);
     final d = unifiedDiff('a\nb\nc', 'a\nB\nc');

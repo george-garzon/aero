@@ -95,14 +95,15 @@ class AeroActionSheet<T> extends StatelessWidget {
     final theme = AeroTheme.of(context);
     final c = theme.colors;
     final type = theme.typography;
-    // Groups lift off the sheet: a quiet fill on solid sheets, a brighter
-    // veil on glass.
+    // Groups stand out from the sheet by a quiet fill; on glass it is a thin
+    // shade, so the page still shows through.
     final groupColor = glass
-        ? c.surface.withValues(alpha: theme.isDark ? 0.45 : 0.6)
+        ? c.foreground.withValues(alpha: theme.isDark ? 0.08 : 0.05)
         : (theme.isDark ? c.surface : c.subtle);
     final secondary = glass ? c.foreground.withValues(alpha: 0.78) : c.muted;
-    final radius = BorderRadius.circular(theme.radii.xl);
-    final divider = Container(height: 0.5, color: c.border);
+    // Concentric with the sheet's own corners.
+    final radius = BorderRadius.circular(glass ? 24 : theme.radii.xl);
+    final divider = Container(height: 0.5, color: glass ? c.foreground.withValues(alpha: 0.12) : c.border);
 
     Widget group(Widget child) => ClipRRect(
       borderRadius: radius,

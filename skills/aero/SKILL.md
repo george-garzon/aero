@@ -35,7 +35,7 @@ description: Build Flutter screens with Aero: choose components, install them wi
 | Confirm before acting | `await showAeroDialog<T>(context:, title:, actions: [AeroDialogAction(label, value:)])` |
 | Brief feedback, Undo | `showAeroToast(context, message, actionLabel:, onAction:)` |
 | Top-level destinations | `AeroNavBar<T>(items: [AeroNavItem(...)], value:, onChanged:)`; pad content by `AeroNavBar.heightOf(context)` |
-| Frosted surface over photos/maps | `AeroGlass(...)`, `className: 'glass rounded-full'`, or `variant: ...glass`; lower cost with `glassQuality` / `AeroGlassGroup` |
+| Frosted surface over photos/maps | `AeroGlass(...)`, `className: 'glass rounded-full'`, or `variant: ...glass`; `AeroGlassGroup(merge: 24)` joins neighbours, `AeroGlassTouch` stretches under a finger. List `lib/aero/core/aero_glass.frag` under `flutter: shaders:`. Lower cost with `glassQuality` |
 | Layout + styling | `AeroBox(className:, children:)`, `AeroText(text, className:)` |
 
 ## Style

@@ -706,7 +706,7 @@ class _SliderCoreState extends State<_SliderCore> with TickerProviderStateMixin 
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (lens) AeroGlass(material: AeroGlassMaterial.thin, borderRadius: radius, shadow: false),
+            if (lens) AeroGlass(material: AeroGlassMaterial.clear, borderRadius: radius, shadow: false),
             Opacity(
               opacity: lens ? (1 - 0.8 * held).clamp(0.0, 1.0) : 1,
               child: DecoratedBox(

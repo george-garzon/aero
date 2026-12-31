@@ -18,7 +18,9 @@ Widget launcher(void Function(BuildContext context) onPressed, {bool reduce = fa
 
 /// Pumps one frame (so tickers start) and then [ms] of time.
 Future<void> settle(WidgetTester tester, [int ms = 800]) async {
+  // The sheet measures itself in the first frame and starts its spring in the next.
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 16));
   await tester.pump(Duration(milliseconds: ms));
 }
 
@@ -151,7 +153,7 @@ void main() {
       await settle(tester);
       final icon = tester.element(find.byKey(const Key('icon')));
       expect(IconTheme.of(icon).color, _theme.colors.accent);
-      expect(find.bySemanticsLabel('Info, Check-in opens at 09:00'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Info, Check-in opens at 09:00')), findsOneWidget);
       handle.dispose();
     });
 

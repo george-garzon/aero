@@ -170,7 +170,9 @@ class Registry {
             final problem = unsafeRelativePath(value);
             if (value.isNotEmpty && problem != null) errors.add('$where: $label "$value" $problem');
           }
-          if (target.isNotEmpty && !target.endsWith('.dart')) errors.add('$where: target "$target" must be a .dart file.');
+          if (target.isNotEmpty && !target.endsWith('.dart') && !target.endsWith('.frag')) {
+            errors.add('$where: target "$target" must be a .dart or .frag file.');
+          }
           files.add(RegistryFile(source: source, target: target));
         }
       }

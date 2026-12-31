@@ -15,8 +15,14 @@ class GlassSurfacesDemo extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         child: Stack(
           children: [
-            // Stands in for a photo or a map: glass needs something behind it.
-            const Positioned.fill(child: CustomPaint(painter: _Scenery())),
+            // Any photo or map: glass needs something behind it.
+            const Positioned.fill(
+              child: Image(
+                image: AssetImage('assets/photos/half-dome.webp'),
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+              ),
+            ),
             // Surfaces side by side that never overlap can share one backdrop.
             AeroGlassGroup(
               child: Padding(
@@ -85,46 +91,4 @@ class _Swatch extends StatelessWidget {
       child: AeroText(label, className: 'text-sm font-medium'),
     );
   }
-}
-
-/// A painted sunset with hills and a flight path.
-class _Scenery extends CustomPainter {
-  const _Scenery();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF312E81), Color(0xFFDB2777), Color(0xFFF59E0B)],
-        ).createShader(rect),
-    );
-    canvas.drawCircle(Offset(size.width * 0.72, size.height * 0.42), size.width * 0.16, Paint()..color = const Color(0xFFFDE68A));
-    final hills = Path()..moveTo(0, size.height * 0.7);
-    for (var x = 0.0; x <= size.width; x += size.width / 6) {
-      hills.quadraticBezierTo(x + size.width / 12, size.height * (x % 2 == 0 ? 0.58 : 0.66), x + size.width / 6, size.height * 0.68);
-    }
-    hills
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(hills, Paint()..color = const Color(0xFF1E1B4B));
-    final route = Path()
-      ..moveTo(size.width * 0.08, size.height * 0.5)
-      ..quadraticBezierTo(size.width * 0.5, size.height * 0.18, size.width * 0.92, size.height * 0.36);
-    canvas.drawPath(
-      route,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = const Color(0xCCFFFFFF),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Scenery old) => false;
 }

@@ -2,23 +2,21 @@
 //
 // Installed by `aero add scroll-edge`. Yours to edit.
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/widgets.dart';
 
 import '../core/glass.dart';
 import '../core/style.dart';
 import '../core/theme.dart';
-import '../core/tokens.dart';
 
 /// How an [AeroScrollEdge] softens an edge.
 enum AeroScrollEdgeEffect {
   /// The content fades out toward the edge.
   fade,
 
-  /// The content blurs toward the edge, under a light wash of the page
-  /// color. Follows the theme's glass quality: one band at `reduced`, the
-  /// wash only at `solid` and under high contrast.
+  /// The content blurs more and more toward the edge while it fades to the
+  /// page color, with no line where it starts. Follows the theme's glass
+  /// quality: fewer steps at `reduced`, the fade only at `solid` and under high
+  /// contrast.
   blur,
 }
 
@@ -36,7 +34,7 @@ enum AeroScrollEdgeSide { top, bottom, left, right }
 /// ```
 ///
 /// At the top of a list only the bottom edge fades; scroll down and the top
-/// edge fades in, reaching full strength once [extent] pixels have scrolled
+/// edge fades in, reaching full strength once a third of [extent] has scrolled
 /// past it. The strength follows the scroll position directly, so there is
 /// nothing to animate under reduced motion. It reads the metrics of the
 /// outermost scroll view inside it, vertical or horizontal, reversed or
@@ -50,10 +48,10 @@ class AeroScrollEdge extends StatefulWidget {
     required this.child,
     this.effect = AeroScrollEdgeEffect.fade,
     this.sides = const {AeroScrollEdgeSide.top, AeroScrollEdgeSide.bottom, AeroScrollEdgeSide.left, AeroScrollEdgeSide.right},
-    this.extent = 32,
+    this.extent,
     this.color,
     this.notificationPredicate = defaultPredicate,
-  }) : assert(extent > 0);
+  }) : assert(extent == null || extent > 0);
 
   final Widget child;
   final AeroScrollEdgeEffect effect;
@@ -61,8 +59,9 @@ class AeroScrollEdge extends StatefulWidget {
   /// Which sides may soften. Only sides along the scroll direction ever do.
   final Set<AeroScrollEdgeSide> sides;
 
-  /// How deep the fade or blur reaches into the content.
-  final double extent;
+  /// How deep the fade or blur reaches into the content. Defaults to 32 for a
+  /// fade and 72 for a blur, which needs the room to build up.
+  final double? extent;
 
   /// The wash over a blurred edge. Defaults to the page background.
   final AeroColor? color;
@@ -104,10 +103,16 @@ class _AeroScrollEdgeState extends State<AeroScrollEdge> {
     super.dispose();
   }
 
+  double get _extent => widget.extent ?? (widget.effect == AeroScrollEdgeEffect.blur ? 72 : 32);
+
+  /// How far past an edge content is before the edge is at full strength. Short,
+  /// or the first line to be cut off would be cut hard.
+  double get _ramp => _extent / 3;
+
   void _read(ScrollMetrics m) {
     if (!m.hasContentDimensions || !m.hasPixels) return;
-    final before = ((m.pixels - m.minScrollExtent) / widget.extent).clamp(0.0, 1.0);
-    final after = ((m.maxScrollExtent - m.pixels) / widget.extent).clamp(0.0, 1.0);
+    final before = ((m.pixels - m.minScrollExtent) / _ramp).clamp(0.0, 1.0);
+    final after = ((m.maxScrollExtent - m.pixels) / _ramp).clamp(0.0, 1.0);
     _edges.value = _Edges(m.axisDirection, before, after);
   }
 
@@ -167,7 +172,7 @@ class _AeroScrollEdgeState extends State<AeroScrollEdge> {
       blendMode: BlendMode.dstIn,
       shaderCallback: (rect) {
         final len = vertical ? rect.height : rect.width;
-        final f = len <= 0 ? 0.0 : (widget.extent / len).clamp(0.0, 0.5);
+        final f = len <= 0 ? 0.0 : (_extent / len).clamp(0.0, 0.5);
         return LinearGradient(
           begin: vertical ? Alignment.topCenter : Alignment.centerLeft,
           end: vertical ? Alignment.bottomCenter : Alignment.centerRight,
@@ -185,57 +190,22 @@ class _AeroScrollEdgeState extends State<AeroScrollEdge> {
   }
 
   Widget _blur(BuildContext context, Widget child, bool vertical, double start, double end) {
-    final theme = AeroTheme.of(context);
-    final quality = aeroGlassQuality(context);
-    final wash = (widget.color ?? AeroColor.background).resolve(theme.colors);
-    final bands = switch (quality) {
-      AeroGlassQuality.full => const [10.0, 5.0, 2.0],
-      AeroGlassQuality.reduced => const [6.0],
-      AeroGlassQuality.solid => const <double>[],
-    };
-
     List<Widget> edge(double strength, bool atStart) {
       if (strength <= 0) return const [];
-      final n = bands.length;
-      final band = widget.extent / (n == 0 ? 1 : n);
-      Positioned place(double offset, double size, Widget w) {
-        if (vertical) {
-          return Positioned(left: 0, right: 0, top: atStart ? offset : null, bottom: atStart ? null : offset, height: size, child: w);
-        }
-        return Positioned(top: 0, bottom: 0, left: atStart ? offset : null, right: atStart ? null : offset, width: size, child: w);
-      }
-
-      // Bands get thinner and stronger toward the edge: band 0 is outermost.
       return [
-        for (var i = 0; i < n; i++)
-          place(
-            0,
-            widget.extent - i * band,
-            ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: bands[i] * strength, sigmaY: bands[i] * strength),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-        place(
-          0,
-          widget.extent,
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: vertical
-                    ? (atStart ? Alignment.topCenter : Alignment.bottomCenter)
-                    : (atStart ? Alignment.centerLeft : Alignment.centerRight),
-                end: vertical
-                    ? (atStart ? Alignment.bottomCenter : Alignment.topCenter)
-                    : (atStart ? Alignment.centerRight : Alignment.centerLeft),
-                colors: [
-                  wash.withValues(alpha: wash.a * (n == 0 ? 0.85 : 0.55) * strength),
-                  wash.withValues(alpha: 0),
-                ],
-              ),
-            ),
+        Positioned(
+          left: vertical || atStart ? 0 : null,
+          right: vertical || !atStart ? 0 : null,
+          top: !vertical || atStart ? 0 : null,
+          bottom: !vertical || !atStart ? 0 : null,
+          height: vertical ? _extent : null,
+          width: vertical ? null : _extent,
+          child: AeroSoftEdge(
+            edge: vertical
+                ? (atStart ? AxisDirection.up : AxisDirection.down)
+                : (atStart ? AxisDirection.left : AxisDirection.right),
+            strength: strength,
+            color: widget.color,
           ),
         ),
       ];

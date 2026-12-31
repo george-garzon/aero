@@ -96,6 +96,7 @@ abstract class _AeroCommand extends Command<int> {
       io.out.writeln('These items import packages your app does not depend on yet:');
       io.out.writeln('  flutter pub add ${plan.missingPackages.join(' ')}');
     }
+    if (plan.missingShaders.isNotEmpty) printShaderHelp(plan.missingShaders);
     final conflicts = plan.conflicts;
     if (conflicts.isNotEmpty) {
       io.out.writeln('');
@@ -125,6 +126,16 @@ abstract class _AeroCommand extends Command<int> {
     io.out.writeln('✓ Wrote $written file(s). Import them with:');
     io.out.writeln("  import 'package:${_packageName(project)}/${p.posix.relative(p.posix.join(project.config.dir, 'aero.dart'), from: 'lib')}';");
     return 0;
+  }
+
+  /// Aero does not edit pubspec.yaml; it says what to add.
+  void printShaderHelp(List<String> shaders) {
+    io.out.writeln('Glass bends light with a shader. To turn that on, add it to pubspec.yaml (without it, glass is plain blur):');
+    io.out.writeln('  flutter:');
+    io.out.writeln('    shaders:');
+    for (final s in shaders) {
+      io.out.writeln('      - $s');
+    }
   }
 
   String _packageName(AeroProject project) =>
@@ -330,6 +341,10 @@ class _DoctorCommand extends _AeroCommand {
       } else if (latest != null && latest.version != e.value.version) {
         warn('${e.key}: installed ${e.value.version}, registry has ${latest.version}.');
       }
+    }
+    final shaders = undeclaredShaders(project.pubspec, [for (final i in project.config.installed.values) ...i.files.keys]);
+    for (final s in shaders) {
+      warn('$s is not listed under `flutter: shaders:` in pubspec.yaml, so glass draws as plain blur.');
     }
     final barrel = File(p.join(project.root, project.config.dir, 'aero.dart'));
     barrel.existsSync() ? ok('Barrel ${p.posix.join(project.config.dir, 'aero.dart')} present') : warn('No ${p.posix.join(project.config.dir, 'aero.dart')} barrel; `aero add` recreates it.');

@@ -24,10 +24,11 @@ class AeroThemeData {
     this.minTouchTarget = 44,
     this.reduceMotion,
     this.hapticsEnabled = true,
-    this.glassQuality = AeroGlassQuality.full,
+    this.glassQuality = AeroGlassQuality.liquid,
+    this.shadowScale = 1,
   });
 
-  /// The preset this theme came from: `minimal`, `native`…
+  /// The preset this theme came from: `minimal`, `native`, `logbook`…
   final String name;
   final Brightness brightness;
 
@@ -48,15 +49,21 @@ class AeroThemeData {
   /// Global switch for haptics. Components only play haptics they opted into.
   final bool hapticsEnabled;
 
-  /// How `AeroGlass` surfaces render. Lower it on devices that struggle with
+  /// How `AeroGlass` surfaces render. The default, `liquid`, draws as `full`
+  /// where the lens is not available. Lower it on devices that struggle with
   /// backdrop blur; `solid` removes backdrop sampling entirely.
   final AeroGlassQuality glassQuality;
+
+  /// Multiplies the strength of every elevation shadow. 0 removes them; the
+  /// logbook preset keeps them barely visible.
+  final double shadowScale;
 
   bool get isDark => brightness == Brightness.dark;
 
   /// Shadows for an elevation step, tuned to the brightness.
   List<BoxShadow> shadow(AeroElevation elevation) {
-    final double k = isDark ? 3.2 : 1;
+    if (shadowScale <= 0) return const [];
+    final double k = (isDark ? 3.2 : 1) * shadowScale;
     Color c(double a) => const Color(0xFF000000).withValues(alpha: math.min(1, a * k));
     return switch (elevation) {
       AeroElevation.none => const [],
@@ -74,12 +81,19 @@ class AeroThemeData {
     };
   }
 
+  /// The default accent. White text on it is 3.9:1, like iOS's own blue: enough
+  /// for button labels and icons, short of the 4.5:1 that WCAG AA asks of small
+  /// text. For that, pass a darker accent such as `Color(0xFF1468EF)`.
+  static const Color aeroBlue = Color(0xFF287BFF);
+
+  static Color _onAccent(Color a) => a == aeroBlue ? const Color(0xFFFFFFFF) : onColor(a);
+
   // ── Presets ──────────────────────────────────────────────────────────────
 
   /// Restrained neutrals and one accent. The default.
   factory AeroThemeData.minimal({
     Brightness brightness = Brightness.light,
-    Color accent = const Color(0xFF4F46E5),
+    Color accent = AeroThemeData.aeroBlue,
     AeroMotion motion = AeroMotion.spring,
     TargetPlatform? platform,
   }) {
@@ -103,7 +117,7 @@ class AeroThemeData {
               subtle: const Color(0xFF232328),
               border: const Color(0xFF2A2A30),
               accent: a,
-              onAccent: onColor(a),
+              onAccent: _onAccent(a),
               success: const Color(0xFF4ADE80),
               warning: const Color(0xFFFBBF24),
               destructive: destructive,
@@ -119,7 +133,7 @@ class AeroThemeData {
               subtle: const Color(0xFFEFEFF2),
               border: const Color(0xFFE2E2E7),
               accent: a,
-              onAccent: onColor(a),
+              onAccent: _onAccent(a),
               success: const Color(0xFF15803D),
               warning: const Color(0xFFB45309),
               destructive: destructive,
@@ -162,7 +176,7 @@ class AeroThemeData {
                 subtle: const Color(0xFF2C2C2E),
                 border: const Color(0xFF38383A),
                 accent: a,
-                onAccent: onColor(a),
+                onAccent: _onAccent(a),
                 success: const Color(0xFF30D158),
                 warning: const Color(0xFFFFD60A),
                 destructive: const Color(0xFFFF6961),
@@ -178,7 +192,7 @@ class AeroThemeData {
                 subtle: const Color(0xFFE5E5EA),
                 border: const Color(0xFFD8D8DC),
                 accent: a,
-                onAccent: onColor(a),
+                onAccent: _onAccent(a),
                 success: const Color(0xFF248A3D),
                 warning: const Color(0xFFB25000),
                 destructive: const Color(0xFFD70015),
@@ -206,7 +220,7 @@ class AeroThemeData {
               subtle: const Color(0xFF282A31),
               border: const Color(0xFF3A3D46),
               accent: a,
-              onAccent: onColor(a),
+              onAccent: _onAccent(a),
               success: const Color(0xFF7DDC8F),
               warning: const Color(0xFFF5C56B),
               destructive: const Color(0xFFFFB4AB),
@@ -222,12 +236,79 @@ class AeroThemeData {
               subtle: const Color(0xFFE9E9F2),
               border: const Color(0xFFD9DAE4),
               accent: a,
-              onAccent: onColor(a),
+              onAccent: _onAccent(a),
               success: const Color(0xFF1E7A39),
               warning: const Color(0xFF8F5000),
               destructive: const Color(0xFFBA1A1A),
               onDestructive: onColor(const Color(0xFFBA1A1A)),
               scrim: const Color(0x66000000),
+            ),
+    );
+  }
+
+  /// Bright and quiet, for trackers and journals: a cool grey page, white
+  /// borderless cards with 22 px corners, one blue for actions and green for
+  /// done. The chart palette is one blue ramp, so heatmaps read by strength.
+  factory AeroThemeData.logbook({
+    Brightness brightness = Brightness.light,
+    Color accent = const Color(0xFF075FC7),
+    AeroMotion motion = AeroMotion.spring,
+    TargetPlatform? platform,
+  }) {
+    final p = platform ?? defaultTargetPlatform;
+    final dark = brightness == Brightness.dark;
+    final a = dark ? _forDark(accent, 7) : accent;
+    final destructive = dark ? const Color(0xFFFF7B72) : const Color(0xFFCF2F2B);
+    return AeroThemeData(
+      name: 'logbook',
+      brightness: brightness,
+      platform: p,
+      motion: motion,
+      minTouchTarget: p == TargetPlatform.android ? 48 : 44,
+      radii: const AeroRadii(sm: 8, md: 10, lg: 14, xl: 18, xl2: 22, xl3: 28),
+      shadowScale: 0.35,
+      colors: dark
+          ? AeroColors(
+              background: const Color(0xFF0E0F12),
+              surface: const Color(0xFF1A1C20),
+              elevated: const Color(0xFF383C43),
+              foreground: const Color(0xFFF2F3F5),
+              muted: const Color(0xFFA0A4AC),
+              subtle: const Color(0xFF26292E),
+              border: const Color(0xFF2E3137),
+              accent: a,
+              onAccent: _onAccent(a),
+              success: const Color(0xFF3FCB76),
+              warning: const Color(0xFFF5B54A),
+              destructive: destructive,
+              onDestructive: onColor(destructive),
+              scrim: const Color(0x99000000),
+              chart1: const Color(0xFF1D3A5F),
+              chart2: const Color(0xFF235590),
+              chart3: const Color(0xFF2F74C4),
+              chart4: const Color(0xFF4A92E6),
+              chart5: const Color(0xFF7DB6FA),
+            )
+          : AeroColors(
+              background: const Color(0xFFF3F5F7),
+              surface: const Color(0xFFFFFFFF),
+              elevated: const Color(0xFFFFFFFF),
+              foreground: const Color(0xFF14151A),
+              muted: const Color(0xFF61636A),
+              subtle: const Color(0xFFECEEF2),
+              border: const Color(0xFFE4E5E7),
+              accent: a,
+              onAccent: _onAccent(a),
+              success: const Color(0xFF14833F),
+              warning: const Color(0xFFB25E00),
+              destructive: destructive,
+              onDestructive: onColor(destructive),
+              scrim: const Color(0x66000000),
+              chart1: const Color(0xFFBFD6F3),
+              chart2: const Color(0xFF8FB7E7),
+              chart3: const Color(0xFF528FD7),
+              chart4: const Color(0xFF2B75CF),
+              chart5: const Color(0xFF075FC7),
             ),
     );
   }
@@ -249,11 +330,11 @@ class AeroThemeData {
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
-  /// Lifts a dark accent until it holds 3:1 against a near-black page.
-  static Color _forDark(Color accent) {
+  /// Lifts a dark accent until it holds [ratio] against a near-black page.
+  static Color _forDark(Color accent, [double ratio = 4.5]) {
     var hsl = HSLColor.fromColor(accent);
     for (var i = 0; i < 12; i++) {
-      if (contrastRatio(hsl.toColor(), const Color(0xFF09090B)) >= 4.5) break;
+      if (contrastRatio(hsl.toColor(), const Color(0xFF09090B)) >= ratio) break;
       hsl = hsl.withLightness(math.min(0.9, hsl.lightness + 0.05));
     }
     return hsl.toColor();
@@ -272,6 +353,7 @@ class AeroThemeData {
     bool? reduceMotion,
     bool? hapticsEnabled,
     AeroGlassQuality? glassQuality,
+    double? shadowScale,
   }) {
     return AeroThemeData(
       name: name ?? this.name,
@@ -286,6 +368,7 @@ class AeroThemeData {
       reduceMotion: reduceMotion ?? this.reduceMotion,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       glassQuality: glassQuality ?? this.glassQuality,
+      shadowScale: shadowScale ?? this.shadowScale,
     );
   }
 
@@ -307,6 +390,7 @@ class AeroThemeData {
       reduceMotion: half ? a.reduceMotion : b.reduceMotion,
       hapticsEnabled: half ? a.hapticsEnabled : b.hapticsEnabled,
       glassQuality: half ? a.glassQuality : b.glassQuality,
+      shadowScale: a.shadowScale + (b.shadowScale - a.shadowScale) * t,
     );
   }
 
@@ -324,12 +408,13 @@ class AeroThemeData {
       other.minTouchTarget == minTouchTarget &&
       other.reduceMotion == reduceMotion &&
       other.hapticsEnabled == hapticsEnabled &&
-      other.glassQuality == glassQuality;
+      other.glassQuality == glassQuality &&
+      other.shadowScale == shadowScale;
 
   @override
   int get hashCode => Object.hash(name, brightness, platform, colors,
       typography, radii, spacing, motion, minTouchTarget, reduceMotion,
-      hapticsEnabled, glassQuality);
+      hapticsEnabled, glassQuality, shadowScale);
 }
 
 /// How a preset picks between its light and dark theme.
@@ -341,7 +426,7 @@ class AeroPreset {
   const AeroPreset({required this.name, required this.light, required this.dark});
 
   factory AeroPreset.minimal({
-    Color accent = const Color(0xFF4F46E5),
+    Color accent = AeroThemeData.aeroBlue,
     AeroMotion motion = AeroMotion.spring,
     TargetPlatform? platform,
   }) =>
@@ -364,9 +449,31 @@ class AeroPreset {
             brightness: Brightness.dark, accent: accent, motion: motion, platform: platform),
       );
 
+  factory AeroPreset.logbook({
+    Color accent = const Color(0xFF075FC7),
+    AeroMotion motion = AeroMotion.spring,
+    TargetPlatform? platform,
+  }) =>
+      AeroPreset(
+        name: 'logbook',
+        light: AeroThemeData.logbook(accent: accent, motion: motion, platform: platform),
+        dark: AeroThemeData.logbook(
+            brightness: Brightness.dark, accent: accent, motion: motion, platform: platform),
+      );
+
   final String name;
   final AeroThemeData light;
   final AeroThemeData dark;
+
+  /// This preset set in [family] (and [display] for large numerals).
+  ///
+  /// San Francisco is only on Apple devices. To get the same look on Android
+  /// and the web, bundle a close open face such as Inter and pass its name.
+  AeroPreset withFont(String family, {String? display}) {
+    AeroThemeData set(AeroThemeData t) =>
+        t.copyWith(typography: t.typography.copyWith(fontFamily: family, displayFamily: display));
+    return AeroPreset(name: name, light: set(light), dark: set(dark));
+  }
 
   AeroThemeData resolve(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;

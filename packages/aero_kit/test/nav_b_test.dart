@@ -56,16 +56,14 @@ Widget rows({ScrollController? controller, ScrollPhysics? physics, int count = 4
 );
 
 double glassOpacity(WidgetTester tester) {
-  final glass = find.descendant(of: find.byType(AeroTopBar), matching: find.byType(AeroGlass));
-  if (glass.evaluate().isEmpty) return 0;
-  final o = tester.widget<Opacity>(find.ancestor(of: glass, matching: find.byType(Opacity)).first);
-  return o.opacity;
+  final edge = find.descendant(of: find.byType(AeroTopBar), matching: find.byType(AeroSoftEdge));
+  return edge.evaluate().isEmpty ? 0 : tester.widget<AeroSoftEdge>(edge.first).strength;
 }
 
 void main() {
   // ── Top bar ─────────────────────────────────────────────────────────────
   group('AeroTopBar', () {
-    testWidgets('glass and hairline fade in once content scrolls under', (tester) async {
+    testWidgets('the soft edge fades in once content scrolls under', (tester) async {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await pumpPage(
@@ -86,7 +84,7 @@ void main() {
       expect(glassOpacity(tester), 0);
     });
 
-    testWidgets('reduced motion: glass appears without animating', (tester) async {
+    testWidgets('reduced motion: the soft edge appears without animating', (tester) async {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await pumpPage(
@@ -643,7 +641,7 @@ void main() {
 
   // ── Scroll edge ─────────────────────────────────────────────────────────
   group('AeroScrollEdge', () {
-    int filters(WidgetTester tester) => find.byType(BackdropFilter).evaluate().length;
+    int filters(WidgetTester tester) => find.bySubtype<BackdropFilter>().evaluate().length;
 
     testWidgets('blur shows only on edges with content past them', (tester) async {
       final scroll = ScrollController();
@@ -656,13 +654,13 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(filters(tester), 3); // bottom only
+      expect(filters(tester), 6); // bottom only
       scroll.jumpTo(300);
       await tester.pump();
-      expect(filters(tester), 6); // both
+      expect(filters(tester), 12); // both
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await tester.pump();
-      expect(filters(tester), 3); // top only
+      expect(filters(tester), 6); // top only
     });
 
     testWidgets('strength grows with the distance scrolled', (tester) async {
@@ -680,10 +678,10 @@ void main() {
       expect(filters(tester), 0);
       scroll.jumpTo(8);
       await tester.pump();
-      final weak = (tester.widget<BackdropFilter>(find.byType(BackdropFilter).first).filter);
+      final weak = (tester.widget<BackdropFilter>(find.bySubtype<BackdropFilter>().first).filter);
       scroll.jumpTo(100);
       await tester.pump();
-      final strong = (tester.widget<BackdropFilter>(find.byType(BackdropFilter).first).filter);
+      final strong = (tester.widget<BackdropFilter>(find.bySubtype<BackdropFilter>().first).filter);
       expect(weak, isNot(strong));
     });
 
@@ -758,8 +756,8 @@ void main() {
       expect(filters(tester), 0); // right side not allowed, left has nothing past it
       scroll.jumpTo(200);
       await tester.pump();
-      expect(filters(tester), 3);
-      final band = tester.getRect(find.byType(BackdropFilter).first);
+      expect(filters(tester), 6);
+      final band = tester.getRect(find.bySubtype<BackdropFilter>().first);
       expect(band.left, 0);
       expect(band.height, 80);
     });

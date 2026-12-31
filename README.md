@@ -21,11 +21,11 @@ AeroBox(
 
 | | Status |
 | --- | --- |
-| Tokens, Minimal + Native presets (iOS/Android), animated `AeroTheme`, `AeroApp` | experimental |
+| Tokens, Minimal, Native (iOS/Android) + Logbook presets, animated `AeroTheme`, `AeroApp` | experimental |
 | Style engine: typed `AeroStyle` + class strings with `dark: ios: android: sm: md: lg: pressed: hover: focus: disabled:` | experimental |
 | Motion: spring press feedback, `.pressable()`, `.animateIn()`, `AeroAnimatedNumber`, opt-in haptics, reduced motion | experimental |
 | Components: Button / IconButton, Card, Tabs (segmented control), Bottom Sheet, Area Chart, Badge, Switch, Checkbox, Input / Search, Skeleton, Dialog, Toast, Navigation bar | experimental |
-| Glass material (`AeroGlass`, `glass` utilities, glass variants): blur, tint and rim light with quality tiers; Aero's own effect, not Apple's Liquid Glass, and no refraction | experimental |
+| Glass material (`AeroGlass`, `glass` utilities, glass variants): an iOS-style material with a refracting rim, merging surfaces and touch response, drawn by Aero's own shader on Impeller and Flutter web; plain blur on other renderers. Not Apple's Liquid Glass | experimental |
 | `aero` CLI: `init`, `add`, `list`, `diff`, `doctor` (local registry) | experimental |
 | Showcase app + travel dashboard screen | shipped (demo) |
 | Docs site (`apps/docs`) | in progress |

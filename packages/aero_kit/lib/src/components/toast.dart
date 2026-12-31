@@ -4,7 +4,9 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -183,7 +185,12 @@ AeroToastHandle showAeroLoadingToast<T>(
     },
     onError: (Object e) {
       if (handle.isClosing) return;
-      handle.update(message: error(e), description: errorDescription?.call(e) ?? '', tone: AeroToastTone.destructive, loading: false);
+      handle.update(
+        message: error(e),
+        description: errorDescription?.call(e) ?? '',
+        tone: AeroToastTone.destructive,
+        loading: false,
+      );
       _resolvedHaptic(haptics, success: false);
     },
   );
@@ -202,7 +209,12 @@ int _nextId = 0;
 /// just changes.
 Widget _maybeAnimatedSize(bool reduce, AeroThemeData theme, Widget child) => reduce
     ? child
-    : AnimatedSize(duration: theme.motion.normal, curve: theme.motion.standard, alignment: AlignmentDirectional.centerStart, child: child);
+    : AnimatedSize(
+        duration: theme.motion.normal,
+        curve: theme.motion.standard,
+        alignment: AlignmentDirectional.centerStart,
+        child: child,
+      );
 final Expando<_ToastQueue> _queues = Expando('aero toasts');
 
 class _ToastQueue {
@@ -212,6 +224,10 @@ class _ToastQueue {
   late OverlayEntry entry;
   final ValueNotifier<List<_ToastData>> toasts = ValueNotifier(const []);
   VoidCallback? onEmpty;
+
+  /// The newest toast's height. Those behind it take it on, so only an even
+  /// sliver of each shows.
+  final ValueNotifier<double> front = ValueNotifier(0);
 
   void remove(_ToastData t) {
     toasts.value = [...toasts.value]..remove(t);
@@ -295,6 +311,7 @@ class _ToastHost extends StatelessWidget {
                       top: top,
                       // 0 is the newest; closing toasts keep their last depth.
                       depth: math.max(0, live.length - 1 - live.indexOf(t)),
+                      front: queue.front,
                       onGone: () => queue.remove(t),
                     ),
                 ],
@@ -308,11 +325,19 @@ class _ToastHost extends StatelessWidget {
 }
 
 class _ToastView extends StatefulWidget {
-  const _ToastView({super.key, required this.data, required this.top, required this.depth, required this.onGone});
+  const _ToastView({
+    super.key,
+    required this.data,
+    required this.top,
+    required this.depth,
+    required this.front,
+    required this.onGone,
+  });
 
   final _ToastData data;
   final bool top;
   final int depth;
+  final ValueNotifier<double> front;
   final VoidCallback onGone;
 
   @override
@@ -341,6 +366,20 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     widget.data.content.addListener(_onContent);
     _wasLoading = widget.data.content.value.loading;
     _remaining = widget.data.duration;
+  }
+
+  /// The height this toast has when it is in front.
+  double _ownHeight = 0;
+
+  void _onHeight(double height) {
+    if (!mounted || height == _ownHeight) return;
+    setState(() => _ownHeight = height);
+    _tellHeight();
+  }
+
+  /// Tells the toasts behind how tall the front one is.
+  void _tellHeight() {
+    if (mounted && widget.depth == 0 && !_gone && _ownHeight > 0) widget.front.value = _ownHeight;
   }
 
   void _onContent() {
@@ -374,6 +413,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void didUpdateWidget(_ToastView old) {
     super.didUpdateWidget(old);
     if (old.depth != widget.depth) _animate(_depth, widget.depth.toDouble());
+    if (widget.depth == 0 && old.depth != 0) WidgetsBinding.instance.addPostFrameCallback((_) => _tellHeight());
   }
 
   @override
@@ -470,10 +510,10 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     );
     final bg = s.background;
 
-    final card = AeroGlass(
-      material: s.glass ?? AeroGlassMaterial.regular,
-      tint: bg == null || bg == AeroColor.transparent ? null : bg,
-      borderRadius: BorderRadius.circular(s.radius?.resolve(theme.radii) ?? 22),
+    final material = s.glass ?? AeroGlassMaterial.regular;
+    final tint = bg == null || bg == AeroColor.transparent ? null : bg;
+    final corners = BorderRadius.circular(s.radius?.resolve(theme.radii) ?? 26);
+    final body = Padding(
       padding: EdgeInsetsDirectional.fromSTEB(16, 12, d.actionLabel == null ? 16 : 6, 12),
       child: _maybeAnimatedSize(
         reduce,
@@ -494,7 +534,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
             Expanded(
               child: AnimatedSwitcher(
                 duration: switchDuration,
-                layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
+                layoutBuilder: (current, previous) =>
+                    Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
                 child: Column(
                   key: ValueKey('${content.message}\u0000$description'),
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,12 +544,14 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                   children: [
                     Text(
                       content.message,
-                      style: theme.typography.textStyle(color: c.foreground, size: AeroTextSize.sm).copyWith(fontWeight: FontWeight.w600),
+                      style: theme.typography
+                          .textStyle(color: c.foreground, size: AeroTextSize.sm)
+                          .copyWith(fontWeight: FontWeight.w600),
                     ),
                     if (description != null)
                       Text(
                         description,
-                        style: theme.typography.textStyle(color: c.muted, size: AeroTextSize.sm),
+                        style: theme.typography.textStyle(color: c.foreground.withValues(alpha: 0.78), size: AeroTextSize.sm),
                       ),
                   ],
                 ),
@@ -529,7 +572,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Text(
                         d.actionLabel!,
-                        style: theme.typography.textStyle(color: c.accent, size: AeroTextSize.sm).copyWith(fontWeight: FontWeight.w600),
+                        style: theme.typography
+                            .textStyle(color: c.accent, size: AeroTextSize.sm)
+                            .copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),
@@ -567,27 +612,97 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
             }
           },
           child: AnimatedBuilder(
-            animation: Listenable.merge([_show, _drag, _depth]),
+            animation: Listenable.merge([_show, _drag, _depth, widget.front]),
             builder: (context, child) {
               final t = _show.value;
-              final depth = _depth.value;
-              final opacity = (t * (1 - depth * 0.25)).clamp(0.0, 1.0);
-              if (_reduce) return Opacity(opacity: t.clamp(0.0, 1.0), child: child);
-              final y = dir * (1 - t) * 90 + _drag.value - dir * depth * 10;
-              return Opacity(
-                opacity: opacity,
-                child: Transform.translate(
-                  offset: Offset(0, y),
-                  child: Transform.scale(scale: 1 - depth * 0.05, child: child),
+              // Behind the newest, a toast is only an edge: it takes the front
+              // one's height, its text fades, and the part that is covered is
+              // cut away so nothing doubles up in the glass on top.
+              final depth = _depth.value.clamp(0.0, 3.0);
+              final behind = depth.clamp(0.0, 1.0);
+              final front = widget.front.value;
+              Widget card = AeroGlass(
+                material: material,
+                tint: tint,
+                borderRadius: corners,
+                // One shape of tree at every depth, so the content keeps its state.
+                child: SizedBox(
+                  height: behind == 0 || front == 0 || _ownHeight == 0 ? null : ui.lerpDouble(_ownHeight, front, behind),
+                  child: ClipRect(
+                    clipBehavior: behind == 0 ? Clip.none : Clip.hardEdge,
+                    child: OverflowBox(
+                      minHeight: 0,
+                      maxHeight: double.infinity,
+                      alignment: Alignment.topCenter,
+                      fit: OverflowBoxFit.deferToChild,
+                      child: Opacity(opacity: (1 - behind * 1.6).clamp(0.0, 1.0), child: child),
+                    ),
+                  ),
+                ),
+              );
+              if (behind > 0.6 && front > 0) {
+                card = ClipRect(clipper: _Sliver(front - 14, widget.top), child: card);
+              }
+              if (_reduce) return Opacity(opacity: t.clamp(0.0, 1.0), child: card);
+              // It slides in from past the edge. No fade: glass cannot read the
+              // page inside one.
+              final y = dir * (1 - t) * ((_ownHeight == 0 ? 64 : _ownHeight) + 72) + _drag.value - dir * depth * 9;
+              return Transform.translate(
+                offset: Offset(0, y),
+                child: Transform.scale(
+                  scale: 1 - depth * 0.06,
+                  alignment: widget.top ? Alignment.bottomCenter : Alignment.topCenter,
+                  child: card,
                 ),
               );
             },
-            child: card,
+            child: _Measured(onHeight: _onHeight, child: body),
           ),
         ),
       ),
     );
   }
+}
+
+/// Reports its height after a layout that changed it.
+class _Measured extends SingleChildRenderObjectWidget {
+  const _Measured({required this.onHeight, super.child});
+  final ValueChanged<double> onHeight;
+
+  @override
+  _RenderMeasured createRenderObject(BuildContext context) => _RenderMeasured(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMeasured renderObject) => renderObject.onHeight = onHeight;
+}
+
+class _RenderMeasured extends RenderProxyBox {
+  _RenderMeasured(this.onHeight);
+  ValueChanged<double> onHeight;
+  double? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size.height == _last) return;
+    final height = _last = size.height;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(height));
+  }
+}
+
+/// Keeps the part of a toast that shows past the one in front of it.
+class _Sliver extends CustomClipper<Rect> {
+  const _Sliver(this.covered, this.top);
+  final double covered;
+  final bool top;
+
+  @override
+  Rect getClip(Size size) => top
+      ? Rect.fromLTRB(-40, covered, size.width + 40, size.height + 40)
+      : Rect.fromLTRB(-40, -40, size.width + 40, size.height - covered);
+
+  @override
+  bool shouldReclip(_Sliver old) => old.covered != covered || old.top != top;
 }
 
 /// The resolved glyph in a tinted disc: a check for success, a cross for

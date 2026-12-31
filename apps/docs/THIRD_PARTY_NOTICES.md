@@ -40,6 +40,7 @@ SOFTWARE.
 ## Fonts
 
 - Geist and Geist Mono (Vercel), via `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` 5.3.1. SIL Open Font License 1.1.
+- Google Sans Flex (Google), for the homepage headlines, via `@fontsource-variable/google-sans-flex` 6.0.2. SIL Open Font License 1.1.
 
 ## Runtime and build dependencies
 

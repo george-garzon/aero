@@ -1,7 +1,9 @@
+import '../screens/logbook/logbook_app.dart';
 import '../screens/travel/travel_dashboard.dart';
 import 'accordion_expandable_card.dart';
 import 'accordion_faq.dart';
 import 'action_sheet_share.dart';
+import 'activity_grid_habit.dart';
 import 'alert_variants.dart';
 import 'area_chart_axes.dart';
 import 'area_chart_default.dart';
@@ -10,11 +12,13 @@ import 'area_chart_icons.dart';
 import 'area_chart_interactive.dart';
 import 'area_chart_legend.dart';
 import 'area_chart_linear.dart';
+import 'area_chart_pace.dart';
 import 'area_chart_stacked.dart';
 import 'area_chart_stacked_expanded.dart';
 import 'area_chart_step.dart';
 import 'avatar_people.dart';
 import 'badge_variants.dart';
+import 'bar_chart_goal.dart';
 import 'bar_chart_horizontal.dart';
 import 'bar_chart_interactive.dart';
 import 'bottom_sheet_basic.dart';
@@ -26,20 +30,27 @@ import 'card_basic.dart';
 import 'card_selectable.dart';
 import 'carousel_featured.dart';
 import 'checkbox_extras.dart';
+import 'checkbox_glass.dart';
 import 'chips_filters.dart';
+import 'chips_glass.dart';
 import 'context_menu_preview.dart';
+import 'day_dots_streak.dart';
 import 'dialog_async.dart';
 import 'dialog_confirm.dart';
 import 'dialog_full_screen.dart';
 import 'empty_state_trips.dart';
+import 'entry_table_sets.dart';
 import 'glass_map.dart';
+import 'glass_split.dart';
 import 'glass_surfaces.dart';
+import 'icon_tile_hues.dart';
 import 'input_form.dart';
 import 'input_notes.dart';
 import 'line_chart_multiple.dart';
 import 'list_settings.dart';
 import 'menu_actions.dart';
 import 'nav_bar_actions.dart';
+import 'nav_bar_detached.dart';
 import 'nav_bar_floating.dart';
 import 'otp_field_verify.dart';
 import 'package:flutter/widgets.dart';
@@ -52,15 +63,23 @@ import 'rating_review.dart';
 import 'refresh_inbox.dart';
 import 'scaffold_tabs.dart';
 import 'scroll_edge_lists.dart';
+import 'section_header_variants.dart';
 import 'select_country.dart';
+import 'select_glass.dart';
 import 'separator_basic.dart';
+import 'session_bar_timer.dart';
 import 'skeleton_loading.dart';
 import 'slider_filters.dart';
+import 'slider_glass.dart';
 import 'sparkline_trends.dart';
+import 'stat_glass.dart';
+import 'stat_goal.dart';
 import 'stat_tiles.dart';
+import 'stepper_glass.dart';
 import 'stepper_passengers.dart';
 import 'style_utilities.dart';
 import 'swipe_actions_inbox.dart';
+import 'switch_glass.dart';
 import 'switch_settings.dart';
 import 'switch_variants.dart';
 import 'tabs_basic.dart';
@@ -68,9 +87,12 @@ import 'tabs_underline.dart';
 import 'timeline_flight.dart';
 import 'toast_feedback.dart';
 import 'toast_loading.dart';
+import 'toggle_group_glass.dart';
 import 'toggle_group_views.dart';
+import 'toolbar_session.dart';
 import 'tooltip_toolbar.dart';
 import 'top_bar_large.dart';
+import 'week_strip_journal.dart';
 
 
 /// A demo the gallery shows and the docs embed by id (`?demo=<id>&embed=1`).
@@ -97,6 +119,15 @@ final List<Demo> demos = [
       (_) => const GlassSurfacesDemo()),
   Demo('glass-map', 'Glass over a map', 'Glass tabs, a glass button and a glass bottom sheet over a map.',
       (_) => const GlassMapDemo()),
+  Demo('glass-split', 'Glass: merge and part', 'A glass button that parts into three, like a drop.', (_) => const GlassSplitDemo()),
+  Demo('switch-glass', 'Glass switch', 'The knob is a clear lens while held.', (_) => const SwitchGlassDemo()),
+  Demo('checkbox-glass', 'Glass checkbox', 'The box rises under a glass cap while held.', (_) => const CheckboxGlassDemo()),
+  Demo('slider-glass', 'Glass slider', 'The thumb is a clear lens while dragged.', (_) => const SliderGlassDemo()),
+  Demo('chips-glass', 'Glass chips', 'Glass chips over a photo or a map.', (_) => const ChipsGlassDemo()),
+  Demo('stepper-glass', 'Glass stepper', 'A glass stepper over a photo or a map.', (_) => const StepperGlassDemo()),
+  Demo('toggle-group-glass', 'Glass toggle group', 'Glass toggles over a map.', (_) => const ToggleGroupGlassDemo()),
+  Demo('select-glass', 'Glass select', 'A glass field and a glass sheet.', (_) => const SelectGlassDemo()),
+  Demo('stat-glass', 'Glass stat', 'A glass stat over a photo.', (_) => const StatGlassDemo()),
   Demo('badge-variants', 'Badge', 'Every tone, and a status badge in a flight row.', (_) => const BadgeVariantsDemo()),
   Demo('switch-settings', 'Switch', 'A settings group; the knob turns to glass while held.', (_) => const SwitchSettingsDemo()),
   Demo('checkbox-extras', 'Checkbox', 'Labelled rows that each toggle as one target, driving a total.', (_) => const CheckboxExtrasDemo()),
@@ -163,9 +194,26 @@ final List<Demo> demos = [
   Demo('dialog-async', 'Dialog: tones and async', 'Alert tones and an action that waits, fails and shakes.', (_) => const DialogAsyncDemo()),
   Demo('dialog-full-screen', 'Dialog: full screen', 'A full-screen form whose Save waits for its request.', (_) => const DialogFullScreenDemo()),
   Demo('toast-loading', 'Toast: loading', 'A loading toast that resolves to success or error.', (_) => const ToastLoadingDemo()),
+  Demo('icon-tile-hues', 'Icon tile', 'Eight theme-derived hues in a list.', (_) => const IconTileHuesDemo()),
+  Demo('section-header-variants', 'Section header', 'A quiet title with a detail, and a prominent one with a pill action.', (_) => const SectionHeaderVariantsDemo()),
+  Demo('activity-grid-habit', 'Activity grid', 'A square per day; tap or scrub to read one.', (_) => const ActivityGridHabitDemo()),
+  Demo('week-strip-journal', 'Week strip', 'Swipe between weeks and pick a day.', (_) => const WeekStripJournalDemo()),
+  Demo('day-dots-streak', 'Day dots', 'A streak and a week of done days.', (_) => const DayDotsStreakDemo()),
+  Demo('entry-table-sets', 'Entry table', 'Edit numbers, check sets off, add and remove rows.', (_) => const EntryTableSetsDemo()),
+  Demo('session-bar-timer', 'Session bar', 'A running session with pause and discard.', (_) => const SessionBarTimerDemo()),
+  Demo('toolbar-session', 'Toolbar', 'A floating bar of actions, one of them a toggle.', (_) => const ToolbarSessionDemo()),
+  Demo('nav-bar-detached', 'Navigation bar: detached action', 'A grey selection pill and a separate round button that hide together on scroll.', (_) => const NavBarDetachedDemo(), fullBleed: true),
+  Demo('stat-goal', 'Stat: goal', 'A unit, a goal bar, a heavy streak numeral and a row of figures.', (_) => const StatGoalDemo()),
+  Demo('area-chart-pace', 'Area chart: pace', 'Today against a usual day and a goal; the line stops at the current hour.', (_) => const AreaChartPaceDemo()),
+  Demo('bar-chart-goal', 'Bar chart: goal', 'Bars colored by whether they reached the goal.', (_) => const BarChartGoalDemo()),
   Demo('style-utilities', 'Styling', 'Utility classes and the typed API, side by side.', (_) => const StyleUtilitiesDemo()),
   Demo('travel-dashboard', 'Travel dashboard', 'Map, route, countdown, itinerary and fares in a draggable sheet.',
       (_) => const TravelDashboard(), fullBleed: true),
+  Demo('logbook', 'Logbook', 'A tracker app: today, training, progress and a plan, in the logbook preset.', (_) => const LogbookApp(), fullBleed: true),
+  Demo('logbook-home', 'Logbook: home', 'The logbook app opened on its home screen.', (_) => const LogbookApp(initial: LogbookScreen.home), fullBleed: true),
+  Demo('logbook-session', 'Logbook: session', 'The logbook app opened on its session screen.', (_) => const LogbookApp(initial: LogbookScreen.session), fullBleed: true),
+  Demo('logbook-progress', 'Logbook: progress', 'The logbook app opened on its progress screen.', (_) => const LogbookApp(initial: LogbookScreen.progress), fullBleed: true),
+  Demo('logbook-plan', 'Logbook: plan', 'The logbook app opened on its plan screen.', (_) => const LogbookApp(initial: LogbookScreen.plan), fullBleed: true),
 ];
 
 Demo? demoById(String? id) {

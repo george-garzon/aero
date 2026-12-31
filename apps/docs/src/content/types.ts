@@ -14,6 +14,10 @@ export type Block =
   | { type: 'h'; text: string; level?: 2 | 3 }
   | { type: 'list'; items: Inline[]; ordered?: boolean }
   | { type: 'note'; text: Inline; tone?: 'info' | 'warn' }
+  /** `width` and `height` are the size it is shown at. `clip` is an animated WebP that plays once. */
+  | { type: 'image'; src: string; clip?: string; alt: string; width: number; height: number; caption?: Inline }
+  /** A tile for each component that draws on glass. */
+  | { type: 'glass' }
   | { type: 'code'; code: string; lang: 'dart' | 'bash' | 'json' | 'yaml' | 'text'; title?: string }
   /** A live Flutter preview with the checked-in Dart source in its Code tab. */
   | { type: 'demo'; id: string; title?: string; caption?: Inline }

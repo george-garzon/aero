@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
 
 BackdropFilter filterOf(WidgetTester tester) =>
-    tester.widget<BackdropFilter>(find.descendant(of: find.byType(AeroGlass), matching: find.byType(BackdropFilter)).first);
+    tester.widget<BackdropFilter>(find.descendant(of: find.byType(AeroGlass), matching: find.bySubtype<BackdropFilter>()).first);
 
 void main() {
   group('AeroGlass', () {
@@ -40,7 +40,7 @@ void main() {
         ]),
       )));
       final keys = tester
-          .renderObjectList<RenderBackdropFilter>(find.byType(BackdropFilter))
+          .renderObjectList<RenderBackdropFilter>(find.bySubtype<BackdropFilter>())
           .map((r) => r.backdropKey)
           .toSet();
       expect(keys, hasLength(1));
@@ -49,7 +49,7 @@ void main() {
 
     testWidgets('standalone glass does not join a group', (tester) async {
       await tester.pumpWidget(harness(const AeroGlass(child: SizedBox.square(dimension: 40))));
-      expect(tester.renderObject<RenderBackdropFilter>(find.byType(BackdropFilter)).backdropKey, isNull);
+      expect(tester.renderObject<RenderBackdropFilter>(find.bySubtype<BackdropFilter>()).backdropKey, isNull);
     });
 
     testWidgets('accent tint switches text to onAccent', (tester) async {
@@ -140,7 +140,7 @@ void main() {
       expect(glass.material, AeroGlassMaterial.thick);
     });
 
-    testWidgets('checkbox rises under a glass cap only while held', (tester) async {
+    testWidgets('checkbox rises under a glass lens only while held', (tester) async {
       await tester.pumpWidget(harness(AeroCheckbox(value: true, onChanged: (_) {}, semanticLabel: 'Bag')));
       double maxScale() => tester
           .widgetList<Transform>(find.descendant(of: find.byType(AeroCheckbox), matching: find.byType(Transform)))
@@ -150,9 +150,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
       expect(maxScale(), greaterThan(1.05));
+      expect(find.byType(AeroGlass), findsOneWidget);
       await g.up();
       await tester.pumpAndSettle();
       expect(maxScale(), lessThanOrEqualTo(1.0));
+      expect(find.byType(AeroGlass), findsNothing);
     });
   });
 }

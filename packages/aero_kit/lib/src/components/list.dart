@@ -82,7 +82,7 @@ class AeroListSection extends StatelessWidget {
 
   final List<Widget> children;
 
-  /// A short title above the rows, shown in small caps-style uppercase.
+  /// A short title above the rows, in quiet semibold.
   final String? header;
 
   /// Explanatory text under the rows.
@@ -125,20 +125,20 @@ class AeroListSection extends StatelessWidget {
       ),
     );
 
-    final small = theme.typography.textStyle(size: AeroTextSize.xs, color: theme.colors.muted);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (header != null)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
             child: Semantics(
               header: true,
               child: Text(
-                header!.toUpperCase(),
-                style: small.copyWith(letterSpacing: 0.4, fontWeight: theme.typography.strongWeight),
-                semanticsLabel: header,
+                header!,
+                style: theme.typography
+                    .textStyle(size: AeroTextSize.base, color: theme.colors.muted)
+                    .copyWith(fontWeight: theme.typography.strongWeight),
               ),
             ),
           ),
@@ -251,7 +251,7 @@ class AeroListTile extends StatelessWidget {
     final titleStyle = theme.typography.textStyle(
       size: dense ? AeroTextSize.sm : AeroTextSize.base,
       color: destructive ? c.destructive : c.foreground,
-    );
+    ).copyWith(fontWeight: FontWeight.w500);
     final subStyle = theme.typography.textStyle(size: dense ? AeroTextSize.xs : AeroTextSize.sm, color: c.muted);
 
     final minHeight = math.max(dense ? 36.0 : 44.0, interactive ? theme.minTouchTarget : 0.0);

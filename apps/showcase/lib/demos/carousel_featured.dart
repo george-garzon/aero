@@ -7,11 +7,11 @@ class CarouselFeaturedDemo extends StatelessWidget {
   const CarouselFeaturedDemo({super.key});
 
   static const places = [
-    ('Kyoto', 'Temples and maple light', [Color(0xFFEC4899), Color(0xFFA855F7)]),
-    ('Lisbon', 'Tiles, trams and sea air', [Color(0xFFF97316), Color(0xFFEF4444)]),
-    ('Reykjavík', 'Northern lights season', [Color(0xFF0EA5E9), Color(0xFF6366F1)]),
-    ('Oaxaca', 'Markets and mezcal', [Color(0xFFF59E0B), Color(0xFFF97316)]),
-    ('Cape Town', 'Two oceans, one mountain', [Color(0xFF22C55E), Color(0xFF0EA5E9)]),
+    ('Moraine Lake', 'First light on the peaks', 'moraine-lake', Alignment.center),
+    ('Palm Coast', 'Warm sand, long waves', 'coast', Alignment.center),
+    ('Half Dome', 'Snow and stars', 'half-dome', Alignment.center),
+    ('Lake shore', 'Still water at dawn', 'moraine-lake', Alignment.bottomRight),
+    ('Yosemite forest', 'Pines under the cliffs', 'half-dome', Alignment.bottomLeft),
   ];
 
   @override
@@ -28,10 +28,16 @@ class CarouselFeaturedDemo extends StatelessWidget {
             autoplayInterval: const Duration(seconds: 5),
             haptic: AeroHaptic.selection,
             itemBuilder: (context, i) {
-              final (name, line, colors) = places[i];
+              final (name, line, photo, alignment) = places[i];
               return DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+                  image: DecorationImage(
+                    image: AssetImage('assets/photos/$photo.webp'),
+                    fit: BoxFit.cover,
+                    alignment: alignment,
+                    // Slightly darker, so white text reads over bright parts.
+                    colorFilter: const ColorFilter.mode(Color(0x38000000), BlendMode.srcATop),
+                  ),
                 ),
                 child: Align(
                   alignment: Alignment.bottomLeft,

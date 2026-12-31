@@ -31,22 +31,23 @@ class ScrollEdgeListsDemo extends StatelessWidget {
           ),
           AeroCard(
             variant: AeroCardVariant.outlined,
-            className: 'p-0',
+            className: 'p-px',
             child: SizedBox(
-              height: 280,
-              child: AeroScrollEdge(
-                effect: AeroScrollEdgeEffect.blur,
-                color: AeroColor.surface,
-                child: ListView.builder(
-                  itemCount: 20,
-                  itemBuilder: (context, i) => AeroBox(
-                    className: 'row justify-between gap-3 px-4 py-3',
-                    children: [
-                      AeroText('Day ${i + 1}', className: 'font-medium'),
-                      Flexible(
-                        child: AeroText(cities[i % cities.length], className: 'text-muted text-right', maxLines: 1),
-                      ),
-                    ],
+              height: 320,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AeroTheme.of(context).radii.xl2 - 1),
+                child: AeroScrollEdge(
+                  effect: AeroScrollEdgeEffect.blur,
+                  color: AeroColor.surface,
+                  child: ListView.builder(
+                    itemCount: 20,
+                    itemBuilder: (context, i) => AeroBox(
+                      className: 'row justify-between gap-3 px-4 py-3',
+                      children: [
+                        AeroText('Day ${i + 1}', className: 'font-medium'),
+                        Flexible(child: AeroText(cities[i % cities.length], className: 'text-muted text-right', maxLines: 1)),
+                      ],
+                    ),
                   ),
                 ),
               ),

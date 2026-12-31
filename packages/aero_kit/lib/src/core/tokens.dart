@@ -294,16 +294,19 @@ class AeroTypography {
   final FontWeight bodyWeight;
   final FontWeight strongWeight;
 
+  /// Sized and tracked like text in iOS apps: 15 for body, 13.5 beside it,
+  /// tighter as it grows. Flutter applies no optical tracking to San
+  /// Francisco by itself, so the scale carries it.
   static const Map<AeroTextSize, AeroTextMetrics> defaultScale = {
-    AeroTextSize.xs: AeroTextMetrics(12, 1.33, 0.1),
-    AeroTextSize.sm: AeroTextMetrics(14, 1.43),
-    AeroTextSize.base: AeroTextMetrics(16, 1.5),
-    AeroTextSize.lg: AeroTextMetrics(18, 1.44, -0.1),
-    AeroTextSize.xl: AeroTextMetrics(20, 1.4, -0.2),
-    AeroTextSize.xl2: AeroTextMetrics(24, 1.33, -0.4),
-    AeroTextSize.xl3: AeroTextMetrics(30, 1.2, -0.6),
-    AeroTextSize.xl4: AeroTextMetrics(36, 1.11, -0.8),
-    AeroTextSize.xl5: AeroTextMetrics(48, 1.0, -1.2),
+    AeroTextSize.xs: AeroTextMetrics(11.5, 1.35, 0.05),
+    AeroTextSize.sm: AeroTextMetrics(13.5, 1.38, -0.1),
+    AeroTextSize.base: AeroTextMetrics(15, 1.4, -0.23),
+    AeroTextSize.lg: AeroTextMetrics(17.5, 1.3, -0.4),
+    AeroTextSize.xl: AeroTextMetrics(20, 1.25, -0.5),
+    AeroTextSize.xl2: AeroTextMetrics(24, 1.2, -0.6),
+    AeroTextSize.xl3: AeroTextMetrics(32, 1.15, -0.9),
+    AeroTextSize.xl4: AeroTextMetrics(40, 1.1, -1.2),
+    AeroTextSize.xl5: AeroTextMetrics(56, 1.0, -2),
   };
 
   AeroTextMetrics metrics(AeroTextSize size) =>
@@ -525,32 +528,82 @@ class AeroMotion {
 
 // ── Glass ─────────────────────────────────────────────────────────────────
 
+/// How dark and how light the backdrop may get behind glass: black is lifted to
+/// [black], white is held to [white], and [chroma] scales its colour. This is
+/// what keeps text on glass readable over anything.
+typedef AeroGlassFace = ({double black, double white, double chroma});
+
 /// How much of the page a glass surface lets through. Thicker glass blurs
-/// more and is more opaque, so text on it stays readable over busy content.
+/// more and evens out the backdrop more, so text on it stays readable over
+/// busy content.
 enum AeroGlassMaterial {
+  /// Crystal: almost no blur, and the page shows at close to full contrast. For
+  /// lenses and icon buttons over photos. Text on it has no contrast guarantee.
+  clear(
+    blur: 0.4,
+    lightTint: 0.1,
+    darkTint: 0.1,
+    light: (black: 0.1, white: 1, chroma: 1.06),
+    dark: (black: 0.08, white: 0.96, chroma: 1.06),
+  ),
+
   /// Light blur, mostly clear. For small controls over calm backgrounds.
-  thin(blur: 8, lightTint: 0.5, darkTint: 0.5),
+  thin(
+    blur: 4,
+    lightTint: 0.5,
+    darkTint: 0.5,
+    light: (black: 0.36, white: 0.98, chroma: 1.02),
+    dark: (black: 0.1, white: 0.56, chroma: 1.15),
+  ),
 
   /// The default: bars, floating buttons, toasts.
-  regular(blur: 16, lightTint: 0.68, darkTint: 0.7),
+  regular(
+    blur: 8,
+    lightTint: 0.68,
+    darkTint: 0.7,
+    light: (black: 0.52, white: 0.975, chroma: 0.98),
+    dark: (black: 0.125, white: 0.46, chroma: 1.15),
+  ),
 
   /// Heavy blur, mostly opaque. For dialogs and anything with body text.
-  thick(blur: 28, lightTint: 0.82, darkTint: 0.84);
+  thick(
+    blur: 18,
+    lightTint: 0.82,
+    darkTint: 0.84,
+    light: (black: 0.7, white: 0.98, chroma: 0.8),
+    dark: (black: 0.12, white: 0.32, chroma: 0.9),
+  );
 
-  const AeroGlassMaterial({required this.blur, required this.lightTint, required this.darkTint});
+  const AeroGlassMaterial({
+    required this.blur,
+    required this.lightTint,
+    required this.darkTint,
+    required this.light,
+    required this.dark,
+  });
 
   /// Gaussian blur sigma applied to the backdrop.
   final double blur;
 
-  /// Opacity of the surface color laid over the blurred backdrop.
+  /// Opacity of the surface color over the blurred backdrop at
+  /// [AeroGlassQuality.reduced], which has no face tone.
   final double lightTint;
   final double darkTint;
+
+  /// The face tone in each brightness.
+  final AeroGlassFace light;
+  final AeroGlassFace dark;
 }
 
 /// How glass is rendered. Set it on the theme; `AeroGlass` also drops to
 /// [solid] when the system asks for more contrast.
 enum AeroGlassQuality {
-  /// Blur, saturation boost, tint, rim light and a cut-out shadow.
+  /// [full] with a lens: the backdrop folds at the rim, and neighbouring
+  /// surfaces can merge. Needs Impeller and `aero_glass.frag` declared in pubspec.yaml; anywhere else,
+  /// Flutter web included, it draws as [full].
+  liquid,
+
+  /// Blur, face tone, rim light and a cut-out shadow.
   full,
 
   /// Blur and tint only, at a smaller blur radius: cheaper on older phones.

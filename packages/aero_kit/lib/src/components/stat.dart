@@ -1,4 +1,4 @@
-// AeroStat.
+// AeroStat and AeroStatRow.
 //
 // Installed by `aero add stat`. Yours to edit.
 
@@ -12,6 +12,7 @@ import '../core/style.dart';
 import '../core/theme.dart';
 import '../core/tokens.dart';
 import 'card.dart';
+import 'progress.dart';
 import 'sparkline.dart';
 
 /// Which way a stat moved.
@@ -30,6 +31,18 @@ enum AeroStatVariant {
 
   /// One dense row: label and value, a small sparkline, the delta. For lists.
   compact,
+}
+
+/// How large an [AeroStat] draws its number.
+enum AeroStatNumberSize {
+  /// The everyday tile.
+  md,
+
+  /// The one number a card is about, often with a goal.
+  lg,
+
+  /// An extra heavy numeral that fills the tile, like a streak.
+  xl,
 }
 
 /// A key number with its label, change and recent trend.
@@ -51,7 +64,21 @@ enum AeroStatVariant {
 /// and destructive when bad; set [higherIsBetter] to false for numbers that
 /// should fall, like a fare or a pace.
 ///
-/// Screen readers hear one sentence: "Steps, 8,432, up 12% vs last week".
+/// Give it a [unit] and a [goal] to track progress toward a target:
+///
+/// ```dart
+/// AeroStat(
+///   label: 'Today',
+///   value: 6240,
+///   unit: 'steps',
+///   goal: 9000,
+///   goalDetail: '1,120 behind usual',
+///   numberSize: AeroStatNumberSize.lg,
+/// )
+/// ```
+///
+/// Screen readers hear one sentence: "Steps, 8,432, up 12% vs last week", or
+/// "Today, 6,240 of 9,000 steps, 2,760 to go, 1,120 behind usual".
 class AeroStat extends StatefulWidget {
   const AeroStat({
     super.key,
@@ -70,6 +97,13 @@ class AeroStat extends StatefulWidget {
     this.variant = AeroStatVariant.card,
     this.onPressed,
     this.countUp = true,
+    this.unit,
+    this.goal,
+    this.goalLabel,
+    this.goalDetail,
+    this.goalColor = AeroColor.success,
+    this.numberSize = AeroStatNumberSize.md,
+    this.iconColor = AeroColor.accent,
     this.className,
     this.style,
     this.semanticLabel,
@@ -114,6 +148,28 @@ class AeroStat extends StatefulWidget {
   /// Count up from zero on first build. Value changes always count.
   final bool countUp;
 
+  /// A small word on the number's baseline: "steps", "weeks".
+  final String? unit;
+
+  /// The target for [value]. Adds a progress bar under the number.
+  final num? goal;
+
+  /// Under the start of the bar. Defaults to what is left ("2,760 to go"),
+  /// or "Goal reached". Only shown with a [goal].
+  final String? goalLabel;
+
+  /// Under the end of the bar: "1,120 behind usual". Only shown with a [goal].
+  final String? goalDetail;
+
+  /// The fill of the goal bar.
+  final AeroColor goalColor;
+
+  /// How large the number is.
+  final AeroStatNumberSize numberSize;
+
+  /// Tints [icon] and its tile.
+  final AeroColor iconColor;
+
   /// Utility classes over the container defaults.
   final String? className;
   final AeroStyle? style;
@@ -135,15 +191,28 @@ class AeroStat extends StatefulWidget {
 
   String formatDelta(num d) => deltaFormat?.call(d.abs()) ?? '${AeroSparkline.formatValue(d.abs())}%';
 
+  /// The text under the start of the goal bar, or `null` without a [goal].
+  String? get effectiveGoalLabel {
+    final g = goal;
+    if (g == null) return null;
+    return goalLabel ?? (value >= g ? 'Goal reached' : '${formatValue(g - value)} to go');
+  }
+
   /// The one sentence screen readers hear.
   String describe() {
     final b = StringBuffer('$label, ${formatValue(value)}');
+    if (goal != null) b.write(' of ${formatValue(goal!)}');
+    if (unit != null) b.write(' $unit');
     if (delta != null) {
       final t = effectiveTrend;
       b.write(
         t == AeroStatTrend.flat ? ', no change' : ', ${t == AeroStatTrend.up ? 'up' : 'down'} ${formatDelta(delta!)}',
       );
       if (deltaLabel != null) b.write(' $deltaLabel');
+    }
+    if (goal != null) {
+      b.write(', $effectiveGoalLabel');
+      if (goalDetail != null) b.write(', $goalDetail');
     }
     return b.toString();
   }
@@ -183,6 +252,64 @@ class _AeroStatState extends State<AeroStat> {
     return good ? AeroColor.success : AeroColor.destructive;
   }
 
+  /// The number's style; `md` is the tile's (or the compact row's) own size.
+  TextStyle _numberStyle(AeroThemeData theme, {required bool compact}) {
+    final typo = theme.typography;
+    final color = theme.colors.foreground;
+    final family = typo.displayFamily ?? typo.fontFamily;
+    TextStyle large(double scale, FontWeight weight, double tracking) {
+      final size = typo.metrics(AeroTextSize.xl5).fontSize * scale;
+      return typo
+          .textStyle(color: color, size: AeroTextSize.xl5)
+          .copyWith(
+            fontFamily: family,
+            fontSize: size,
+            height: 1,
+            letterSpacing: size * tracking,
+            fontWeight: weight,
+          );
+    }
+
+    return switch (widget.numberSize) {
+      AeroStatNumberSize.md =>
+        typo
+            .textStyle(color: color, size: compact ? AeroTextSize.lg : AeroTextSize.xl2)
+            .copyWith(fontFamily: family, fontWeight: compact ? typo.strongWeight : FontWeight.w700),
+      AeroStatNumberSize.lg => large(0.71, FontWeight.w700, -0.03),
+      AeroStatNumberSize.xl => large(1.4, FontWeight.w900, -0.06),
+    };
+  }
+
+  /// The bar toward the goal, with what is left and the detail at its ends.
+  Widget _goal(AeroThemeData theme, Color secondary) {
+    final goal = widget.goal!;
+    final style = theme.typography
+        .textStyle(color: secondary, size: AeroTextSize.sm)
+        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Follows the number, so the bar grows while it counts up.
+        AeroProgress(
+          value: goal <= 0 ? 1 : (_shown / goal).clamp(0.0, 1.0).toDouble(),
+          size: AeroProgressSize.sm,
+          color: widget.goalColor,
+        ),
+        const SizedBox(height: 8),
+        // Side by side, or stacked when large text needs the room.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          children: [
+            Text(widget.effectiveGoalLabel!, style: style),
+            if (widget.goalDetail != null) Text(widget.goalDetail!, style: style),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = AeroTheme.of(context);
@@ -192,42 +319,69 @@ class _AeroStatState extends State<AeroStat> {
     final secondary = glass ? theme.colors.foreground.withValues(alpha: 0.78) : theme.colors.muted;
     final typo = theme.typography;
     final pressable = widget.onPressed != null;
+    final size = widget.numberSize;
+    final large = size != AeroStatNumberSize.md;
 
     final labelText = Text(
       widget.label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: typo.textStyle(color: secondary, size: AeroTextSize.sm).copyWith(fontWeight: FontWeight.w500),
+      style: typo.textStyle(color: secondary, size: AeroTextSize.sm).copyWith(fontWeight: large ? FontWeight.w600 : FontWeight.w500),
     );
 
+    final numberStyle = _numberStyle(theme, compact: compact);
     final number = AeroAnimatedNumber(
       value: _shown,
       format: widget.formatValue,
-      style: typo
-          .textStyle(color: theme.colors.foreground, size: compact ? AeroTextSize.lg : AeroTextSize.xl2)
-          .copyWith(
-            fontFamily: typo.displayFamily ?? typo.fontFamily,
-            fontWeight: compact ? typo.strongWeight : FontWeight.w700,
-          ),
+      style: numberStyle,
     );
-    final value = FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: number);
+    Widget value = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: large ? AlignmentDirectional.bottomStart : AlignmentDirectional.centerStart,
+      child: widget.unit == null
+          ? number
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                number,
+                SizedBox(width: large ? 6 : 4),
+                Text(
+                  widget.unit!,
+                  maxLines: 1,
+                  style: typo
+                      .textStyle(color: secondary, size: large ? AeroTextSize.lg : AeroTextSize.sm)
+                      .copyWith(fontWeight: FontWeight.w600, height: large ? 1 : null),
+                ),
+              ],
+            ),
+    );
+
+    if (large) {
+      // Keep the full line height when a wide number scales down, so tiles
+      // side by side stay level.
+      value = SizedBox(height: MediaQuery.textScalerOf(context).scale(numberStyle.fontSize!), child: value);
+    }
 
     final badge = widget.delta == null
         ? null
         : _DeltaBadge(text: widget.formatDelta(widget.delta!), trend: widget.effectiveTrend, tone: _tone);
 
+    final tile = size == AeroStatNumberSize.lg ? 40.0 : 32.0;
+    final tint = widget.iconColor.resolve(theme.colors);
     final iconTile = widget.icon == null
         ? null
         : Container(
-            width: 32,
-            height: 32,
+            width: tile,
+            height: tile,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: theme.colors.accent.withValues(alpha: glass ? 0.22 : 0.12),
+              color: tint.withValues(alpha: glass ? 0.22 : 0.12),
               borderRadius: BorderRadius.circular(theme.radii.md),
             ),
             child: IconTheme.merge(
-              data: IconThemeData(color: theme.colors.accent, size: 18),
+              data: IconThemeData(color: tint, size: tile == 40 ? 24 : 18),
               child: widget.icon!,
             ),
           );
@@ -236,7 +390,7 @@ class _AeroStatState extends State<AeroStat> {
 
     final Widget content;
     if (compact) {
-      content = Row(
+      final row = Row(
         children: [
           if (iconTile != null) ...[iconTile, const SizedBox(width: 12)],
           Expanded(
@@ -253,6 +407,13 @@ class _AeroStatState extends State<AeroStat> {
           if (badge != null) ...[const SizedBox(width: 12), badge],
         ],
       );
+      content = widget.goal == null
+          ? row
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [row, const SizedBox(height: 8), _goal(theme, secondary)],
+            );
     } else {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -264,10 +425,17 @@ class _AeroStatState extends State<AeroStat> {
               Expanded(child: labelText),
             ],
           ),
-          SizedBox(height: iconTile != null ? 8 : 4),
+          SizedBox(
+            height: switch (size) {
+              AeroStatNumberSize.md => iconTile != null ? 8 : 4,
+              AeroStatNumberSize.lg => iconTile != null ? 12 : 8,
+              AeroStatNumberSize.xl => 28,
+            },
+          ),
           value,
+          if (widget.goal != null) ...[SizedBox(height: large ? 10 : 8), _goal(theme, secondary)],
           if (badge != null) ...[
-            const SizedBox(height: 6),
+            SizedBox(height: widget.goal == null ? 6 : 10),
             Wrap(
               spacing: 6,
               runSpacing: 2,
@@ -331,6 +499,100 @@ class _AeroStatState extends State<AeroStat> {
           child: box,
         );
     }
+  }
+}
+
+/// One column of an [AeroStatRow].
+@immutable
+class AeroStatRowItem {
+  const AeroStatRowItem({required this.value, required this.label, this.color});
+
+  /// Already formatted: "8", "7h 36m".
+  final String value;
+
+  /// What the value counts, under it: "days on track".
+  final String label;
+
+  /// The value's color. Defaults to the foreground.
+  final AeroColor? color;
+}
+
+/// A few small figures side by side, each value over its label. For the
+/// summary line of a card, where full [AeroStat] tiles would be too much.
+///
+/// ```dart
+/// AeroStatRow(
+///   items: const [
+///     AeroStatRowItem(value: '8', label: 'days on track'),
+///     AeroStatRowItem(value: '3', label: 'in a row'),
+///     AeroStatRowItem(value: '7h 36m', label: 'slept'),
+///   ],
+/// )
+/// ```
+///
+/// Columns share the width evenly. A value that is too wide scales down;
+/// labels wrap to a second line. Screen readers hear one phrase per column:
+/// "8 days on track".
+class AeroStatRow extends StatelessWidget {
+  const AeroStatRow({super.key, required this.items, this.divided = false, this.className, this.style});
+
+  /// Two to four read best on a phone.
+  final List<AeroStatRowItem> items;
+
+  /// Draws a hairline between the columns.
+  final bool divided;
+
+  /// Utility classes over the defaults.
+  final String? className;
+  final AeroStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AeroTheme.of(context);
+    final typo = theme.typography;
+
+    Widget column(AeroStatRowItem item) => Semantics(
+      container: true,
+      label: '${item.value} ${item.label}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.value,
+                maxLines: 1,
+                style: typo
+                    .textStyle(color: (item.color ?? AeroColor.foreground).resolve(theme.colors))
+                    .copyWith(fontWeight: typo.strongWeight, fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+            ),
+            Text(
+              item.label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: typo.textStyle(color: theme.colors.muted, size: AeroTextSize.xs),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    Widget row = Row(
+      crossAxisAlignment: divided ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
+      children: [
+        for (final (i, item) in items.indexed) ...[
+          if (divided && i > 0) SizedBox(width: 1, child: ColoredBox(color: theme.colors.border)),
+          Expanded(child: column(item)),
+        ],
+      ],
+    );
+    if (divided) row = IntrinsicHeight(child: row);
+    return buildAeroBox(context, resolveAeroStyle(context, className: className, style: style), child: row);
   }
 }
 

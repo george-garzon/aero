@@ -4,4 +4,4 @@ library;
 export 'src/cli.dart' show runAero, AeroIO;
 export 'src/project.dart' show AeroConfig, AeroProject, ProjectException;
 export 'src/registry.dart' show Registry, RegistryItem, RegistryFile, RegistryException;
-export 'src/installer.dart' show InstallPlan, PlannedFile, PlanAction, planInstall, applyPlan;
+export 'src/installer.dart' show InstallPlan, PlannedFile, PlanAction, planInstall, applyPlan, undeclaredShaders;

@@ -22,6 +22,9 @@ export 'chart_core.dart'
         AeroChartIndicator,
         AeroChartLegendPosition,
         AeroChartSeries,
+        AeroChartAxisSide,
+        AeroChartLabelAlign,
+        AeroChartReferenceLine,
         AeroChartXAxis,
         AeroChartYAxis,
         AeroChartTooltip,
@@ -55,6 +58,7 @@ class AeroAreaChart<T> extends StatefulWidget {
     this.xAxis = const AeroChartXAxis(),
     this.yAxis = const AeroChartYAxis(visible: false),
     this.grid = true,
+    this.referenceLines = const [],
     this.tooltip = const AeroChartTooltip(),
     this.legend,
     this.height,
@@ -88,6 +92,9 @@ class AeroAreaChart<T> extends StatefulWidget {
 
   /// Horizontal lines at the vertical axis' ticks.
   final bool grid;
+
+  /// Lines across the plot at fixed values, such as a goal.
+  final List<AeroChartReferenceLine> referenceLines;
 
   /// `null` turns the tooltip off.
   final AeroChartTooltip? tooltip;
@@ -155,8 +162,8 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
     // from where the shape is instead of jumping.
     final tops = _shown(_model, _fromTops, (m) => m.tops);
     final bases = _shown(_model, _fromBases, (m) => m.bases);
-    _fromTops = _match(tops, next.tops);
-    _fromBases = _match(bases, next.bases);
+    _fromTops = _match(tops, _model.counts, next.tops);
+    _fromBases = _match(bases, _model.counts, next.bases);
     _model = next;
     if (_active != null) _active = _n == 0 ? null : math.min(_active!, _n - 1);
     _t.value = 0;
@@ -189,14 +196,15 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
   }
 
   /// Gives every new point a starting point among the old ones, by position
-  /// along the row. New series grow up from the baseline.
-  static List<List<Offset>> _match(List<List<Offset>> prev, List<List<Offset>> next) {
+  /// along the row. Points past a series' old end ([counts]) start there, so
+  /// the line grows on from it. New series grow up from the baseline.
+  static List<List<Offset>> _match(List<List<Offset>> prev, List<int> counts, List<List<Offset>> next) {
     return [
       for (var s = 0; s < next.length; s++)
         [
           for (var i = 0; i < next[s].length; i++)
-            if (s < prev.length && prev[s].isNotEmpty)
-              prev[s][(i * prev[s].length / next[s].length).floor().clamp(0, prev[s].length - 1)]
+            if (s < prev.length && counts[s] > 0)
+              prev[s][(i * prev[s].length / next[s].length).floor().clamp(0, counts[s] - 1)]
             else
               Offset(next[s][i].dx, 0),
         ],
@@ -221,7 +229,7 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
 
   String _describe(int i) {
     final values = [
-      for (var s = 0; s < widget.series.length; s++) '${widget.series[s].label} ${_value(_model.raw[s][i])}',
+      for (var s = 0; s < widget.series.length; s++) '${widget.series[s].label} ${i < _model.counts[s] ? _value(_model.raw[s][i]) : 'no data'}',
     ].join(', ');
     return '${_model.labels[i]}. $values';
   }
@@ -229,9 +237,10 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
   String get _summary {
     if (_n == 0) return 'No data';
     final names = widget.series.map((s) => s.label).join(', ');
+    final references = aeroChartReferenceSummary(widget.referenceLines, _value);
     return _n == 1
-        ? '1 point, ${_model.labels.first}. $names'
-        : '$_n points, ${_model.labels.first} to ${_model.labels.last}. $names';
+        ? '1 point, ${_model.labels.first}. $names$references'
+        : '$_n points, ${_model.labels.first} to ${_model.labels.last}. $names$references';
   }
 
   @override
@@ -253,16 +262,27 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
           : 0.0;
       final xAxisH = widget.xAxis.visible ? widget.xAxis.tickMargin + lineH : 0.0;
       final top = math.max(widget.padding.top, widget.yAxis.visible ? lineH / 2 : 0.0);
+      final trailing = widget.yAxis.side == AeroChartAxisSide.trailing;
+      final left = widget.padding.left + (trailing ? 0 : yAxisW);
       final plot = Rect.fromLTRB(
-        widget.padding.left + yAxisW,
+        left,
         top,
-        math.max(widget.padding.left + yAxisW + 1, w - widget.padding.right),
+        math.max(left + 1, w - widget.padding.right - (trailing ? yAxisW : 0)),
         math.max(top + 1, h - widget.padding.bottom - xAxisH),
       );
       _plot = plot;
 
       Offset px(Offset n) => Offset(plot.left + n.dx * plot.width, plot.bottom - n.dy * plot.height);
       double tickY(double v) => plot.bottom - (v - _model.min) / (_model.max - _model.min) * plot.height;
+      double rowX(int i) => plot.left + (_n == 1 ? 0.5 : i / (_n - 1)) * plot.width;
+      final ticks = [for (var i = 0; i < _n; i += widget.xAxis.tickInterval) i];
+      final references = AeroChartReferenceMark.resolve(
+        widget.referenceLines,
+        colors: c,
+        min: _model.min,
+        max: _model.max,
+        position: tickY,
+      );
 
       return SizedBox(
         width: w,
@@ -285,13 +305,15 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
                   child: CustomPaint(
                     painter: _AreaChartPainter(
                       plot: plot,
-                      tops: tops,
-                      bases: bases,
+                      tops: [for (var s = 0; s < tops.length; s++) tops[s].sublist(0, _model.counts[s])],
+                      bases: [for (var s = 0; s < bases.length; s++) bases[s].sublist(0, _model.counts[s])],
                       colors: colors,
                       opacities: [for (final s in widget.series) s.fillOpacity ?? widget.fillOpacity],
+                      filled: [for (final s in widget.series) s.filled],
+                      dashed: [for (final s in widget.series) s.dashed],
                       fill: widget.fill,
                       curve: widget.curve,
-                      strokeWidth: widget.strokeWidth,
+                      strokeWidths: [for (final s in widget.series) s.strokeWidth ?? widget.strokeWidth],
                       reveal: _fromTops == null ? _t.value.clamp(0.0, 1.0) : 1,
                       gridYs: widget.grid ? [for (final t in _model.ticks) tickY(t)] : const [],
                       gridColor: c.border.withValues(alpha: c.border.a * 0.5),
@@ -299,24 +321,26 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
                           ? [for (var i = 0; i < _model.ticks.length; i++) (tickY(_model.ticks[i]), yLabels[i])]
                           : const [],
                       yTickMargin: widget.yAxis.tickMargin,
+                      ySide: widget.yAxis.side,
                       xLabels: widget.xAxis.visible
                           ? [
-                              for (var i = 0; i < _n; i++)
-                                (
-                                  plot.left + (_n == 1 ? 0.5 : i / (_n - 1)) * plot.width,
-                                  widget.xAxis.format?.call(_model.labels[i]) ?? _model.labels[i],
-                                ),
+                              for (final i in ticks)
+                                (rowX(i), widget.xAxis.format?.call(_model.labels[i]) ?? _model.labels[i]),
                             ]
                           : const [],
                       xTickMargin: widget.xAxis.tickMargin,
                       xMinTickGap: widget.xAxis.minTickGap,
+                      xLabelAlign: widget.xAxis.labelAlign,
+                      gridXs: widget.xAxis.grid ? [for (final i in ticks) rowX(i)] : const [],
+                      references: references,
+                      endDots: [for (final s in widget.series) s.endDot],
                       labelStyle: labelStyle,
                       textScaler: scaler,
                       active: active,
                     ),
                   ),
                 ),
-                if (active != null && widget.tooltip != null)
+                if (active != null && widget.tooltip != null && _model.counts.any((n) => active < n))
                   AeroChartTooltipOverlay(
                     anchor: anchor!,
                     child: AeroChartTooltipCard(
@@ -324,12 +348,13 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
                       label: widget.tooltip!.labelFormat?.call(_model.labels[active]) ?? _model.labels[active],
                       rows: [
                         for (var s = 0; s < widget.series.length; s++)
-                          AeroChartTooltipRow(
-                            color: colors[s],
-                            label: widget.series[s].label,
-                            value: _value(_model.raw[s][active]),
-                            icon: widget.series[s].icon,
-                          ),
+                          if (active < _model.counts[s])
+                            AeroChartTooltipRow(
+                              color: colors[s],
+                              label: widget.series[s].label,
+                              value: _value(_model.raw[s][active]),
+                              icon: widget.series[s].icon,
+                            ),
                       ],
                     ),
                   ),
@@ -376,7 +401,7 @@ class _AeroAreaChartState<T> extends State<AeroAreaChart<T>> with SingleTickerPr
 /// The chart's data in plot-independent form: points normalised to 0–1 on
 /// both axes, with 0 at the bottom of the domain.
 class _ChartModel {
-  _ChartModel._(this.labels, this.raw, this.tops, this.bases, this.ticks, this.stack);
+  _ChartModel._(this.labels, this.raw, this.counts, this.tops, this.bases, this.ticks, this.stack);
 
   static _ChartModel from<T>(AeroAreaChart<T> w) {
     final n = w.data.length;
@@ -388,6 +413,10 @@ class _ChartModel {
 
     final raw = [
       for (final s in w.series) [for (final row in w.data) read(s, row)],
+    ];
+    final counts = [
+      for (final s in w.series)
+        aeroChartDrawnCount([for (final row in w.data) s.value(row)], endAtNull: s.endAtNull || s.endDot),
     ];
     final tops = <List<double>>[];
     final bases = <List<double>>[];
@@ -425,6 +454,10 @@ class _ChartModel {
           hi = math.max(hi, v);
         }
       }
+      for (final v in aeroChartReferenceValues(w.referenceLines)) {
+        lo = math.min(lo, v);
+        hi = math.max(hi, v);
+      }
       ticks = aeroChartNiceTicks(lo, hi, w.yAxis.tickCount);
     }
     final min = ticks.first;
@@ -433,13 +466,16 @@ class _ChartModel {
           for (var i = 0; i < values.length; i++)
             Offset(n == 1 ? 0.5 : i / (n - 1), span == 0 ? 0 : (values[i] - min) / span),
         ];
-    return _ChartModel._(labels, raw, tops.map(norm).toList(), bases.map(norm).toList(), ticks, w.stack);
+    return _ChartModel._(labels, raw, counts, tops.map(norm).toList(), bases.map(norm).toList(), ticks, w.stack);
   }
 
   final List<String> labels;
 
   /// The values as given, per series then per row.
   final List<List<double>> raw;
+
+  /// How many points of each series are drawn; the rest are after its end.
+  final List<int> counts;
   final List<List<Offset>> tops;
   final List<List<Offset>> bases;
 
@@ -457,6 +493,7 @@ class _ChartModel {
       if (o.ticks[i] != ticks[i]) return false;
     }
     for (var s = 0; s < raw.length; s++) {
+      if (o.counts[s] != counts[s]) return false;
       for (var i = 0; i < raw[s].length; i++) {
         if (o.raw[s][i] != raw[s][i]) return false;
       }
@@ -474,17 +511,24 @@ class _AreaChartPainter extends CustomPainter {
     required this.bases,
     required this.colors,
     required this.opacities,
+    required this.filled,
+    required this.dashed,
     required this.fill,
     required this.curve,
-    required this.strokeWidth,
+    required this.strokeWidths,
     required this.reveal,
     required this.gridYs,
     required this.gridColor,
     required this.yLabels,
     required this.yTickMargin,
+    required this.ySide,
     required this.xLabels,
     required this.xTickMargin,
     required this.xMinTickGap,
+    required this.xLabelAlign,
+    required this.gridXs,
+    required this.references,
+    required this.endDots,
     required this.labelStyle,
     required this.textScaler,
     required this.active,
@@ -495,9 +539,11 @@ class _AreaChartPainter extends CustomPainter {
   final List<List<Offset>> bases;
   final List<Color> colors;
   final List<double> opacities;
+  final List<bool> filled;
+  final List<bool> dashed;
   final AeroChartFill fill;
   final AeroChartCurve curve;
-  final double strokeWidth;
+  final List<double> strokeWidths;
 
   /// How much of the plot, from the left, the areas are revealed: 0–1.
   final double reveal;
@@ -505,9 +551,16 @@ class _AreaChartPainter extends CustomPainter {
   final Color gridColor;
   final List<(double, String)> yLabels;
   final double yTickMargin;
+  final AeroChartAxisSide ySide;
   final List<(double, String)> xLabels;
   final double xTickMargin;
   final double xMinTickGap;
+  final AeroChartLabelAlign xLabelAlign;
+
+  /// Vertical grid positions, in pixels.
+  final List<double> gridXs;
+  final List<AeroChartReferenceMark> references;
+  final List<bool> endDots;
   final TextStyle labelStyle;
   final TextScaler textScaler;
   final int? active;
@@ -515,32 +568,40 @@ class _AreaChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     aeroChartPaintGrid(canvas, plot, gridYs, gridColor);
+    aeroChartPaintVerticalGrid(canvas, plot, gridXs, gridColor);
+    aeroChartPaintReferenceLines(canvas, plot, references);
 
+    final revealX = plot.left + plot.width * reveal;
+    final widest = strokeWidths.fold<double>(0, math.max);
     canvas.save();
-    canvas.clipRect(Rect.fromLTRB(-size.width, -size.height, plot.left + plot.width * reveal + strokeWidth, size.height * 2));
+    canvas.clipRect(Rect.fromLTRB(-size.width, -size.height, revealX + widest, size.height * 2));
     for (var s = 0; s < tops.length; s++) {
       final top = tops[s];
       if (top.length < 2) continue;
       final color = colors[s];
-      final area = Path();
-      aeroChartAddCurve(area, top, curve, start: true);
-      aeroChartAddCurve(area, bases[s].reversed.toList(), curve, start: false);
-      area.close();
-      final paint = Paint()..isAntiAlias = true;
-      if (fill == AeroChartFill.gradient) {
-        final b = area.getBounds();
-        paint.shader = ui.Gradient.linear(
-          b.topCenter,
-          b.bottomCenter,
-          [color.withValues(alpha: color.a * 0.8 * opacities[s]), color.withValues(alpha: color.a * 0.1 * opacities[s])],
-          const [0.05, 0.95],
-        );
-      } else {
-        paint.color = color.withValues(alpha: color.a * opacities[s]);
+      if (filled[s]) {
+        final area = Path();
+        aeroChartAddCurve(area, top, curve, start: true);
+        aeroChartAddCurve(area, bases[s].reversed.toList(), curve, start: false);
+        area.close();
+        final paint = Paint()..isAntiAlias = true;
+        if (fill == AeroChartFill.gradient) {
+          final b = area.getBounds();
+          paint.shader = ui.Gradient.linear(
+            b.topCenter,
+            b.bottomCenter,
+            [color.withValues(alpha: color.a * 0.8 * opacities[s]), color.withValues(alpha: color.a * 0.1 * opacities[s])],
+            const [0.05, 0.95],
+          );
+        } else {
+          paint.color = color.withValues(alpha: color.a * opacities[s]);
+        }
+        canvas.drawPath(area, paint);
       }
-      canvas.drawPath(area, paint);
-      final line = Path();
+      final strokeWidth = strokeWidths[s];
+      var line = Path();
       aeroChartAddCurve(line, top, curve, start: true);
+      if (dashed[s]) line = aeroChartDashPath(line, dash: strokeWidth * 3, gap: strokeWidth * 2.5);
       canvas.drawPath(
         line,
         Paint()
@@ -552,13 +613,27 @@ class _AreaChartPainter extends CustomPainter {
     }
     canvas.restore();
 
+    for (var s = 0; s < tops.length; s++) {
+      if (!endDots[s] || tops[s].isEmpty || tops[s].last.dx > revealX + 0.5) continue;
+      canvas.drawCircle(tops[s].last, math.max(4, strokeWidths[s] * 1.75), Paint()..color = colors[s]);
+    }
+
     if (active case final i?) {
       for (var s = 0; s < tops.length; s++) {
         if (i < tops[s].length) canvas.drawCircle(tops[s][i], 4, Paint()..color = colors[s]);
       }
     }
 
-    aeroChartPaintYLabels(canvas, yLabels, right: plot.left - yTickMargin, style: labelStyle, scaler: textScaler);
+    aeroChartPaintReferenceLabels(canvas, plot, references, style: labelStyle, scaler: textScaler);
+    final trailing = ySide == AeroChartAxisSide.trailing;
+    aeroChartPaintYLabels(
+      canvas,
+      yLabels,
+      right: trailing ? null : plot.left - yTickMargin,
+      left: trailing ? plot.right + yTickMargin : null,
+      style: labelStyle,
+      scaler: textScaler,
+    );
     aeroChartPaintXLabels(
       canvas,
       size,
@@ -567,6 +642,7 @@ class _AreaChartPainter extends CustomPainter {
       minGap: xMinTickGap,
       style: labelStyle,
       scaler: textScaler,
+      align: xLabelAlign,
     );
   }
 

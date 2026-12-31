@@ -450,7 +450,7 @@ class _AeroTabsState<T> extends State<AeroTabs<T>> with TickerProviderStateMixin
                       // The lens exists only mid-drag, so idle tabs read no backdrop.
                       if (glass && _squeeze.value > 0.02)
                         AeroGlass(
-                          material: AeroGlassMaterial.thin,
+                          material: AeroGlassMaterial.clear,
                           borderRadius: BorderRadius.circular(radius - 3),
                           shadow: false,
                         ),

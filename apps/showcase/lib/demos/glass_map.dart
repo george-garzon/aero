@@ -131,7 +131,7 @@ class _MapPainter extends CustomPainter {
         ..strokeWidth = 6
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFF4F46E5),
+        ..color = const Color(0xFF287BFF),
     );
     canvas.drawCircle(Offset(w * 0.86, h * 0.36), 9, Paint()..color = const Color(0xFFDC2626));
   }

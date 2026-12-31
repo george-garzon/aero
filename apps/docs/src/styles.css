@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
+@import './site/home.css';
 
 /* `dark:` follows <html data-theme="dark">, set before paint by the head script. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
@@ -41,8 +42,8 @@
   --stage: #ececee;
   --code: #f6f6f7;
   --surface: #ffffff;
-  --brand: #4f46e5;
-  --ring: #4f46e5;
+  --brand: #287bff;
+  --ring: #287bff;
   --rail: rgba(10, 20, 40, 0.075);
   --node: rgba(10, 20, 40, 0.2);
   --ok: #15803d;
@@ -65,8 +66,8 @@
   --stage: #121315;
   --code: #0d0e10;
   --surface: #0d0e10;
-  --brand: #a5b4fc;
-  --ring: #818cf8;
+  --brand: #287bff;
+  --ring: #287bff;
   --rail: rgba(220, 230, 255, 0.08);
   --node: rgba(220, 230, 255, 0.24);
   --ok: #4ade80;

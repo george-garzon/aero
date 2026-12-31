@@ -1,6 +1,7 @@
 # 0005: Glass material
 
-Status: accepted (experimental)
+Status: accepted (experimental). The look and the renderer were changed by the
+update at the end.
 
 ## Context
 
@@ -48,3 +49,47 @@ phones.
 
 We call it "glass" or "Aero glass". Docs say plainly that it is not Apple's
 Liquid Glass and does not refract light.
+
+## Update, 2026-12-30: liquid glass
+
+We now want glass to look and behave very close to iOS. The reference is
+[liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets) (MIT),
+built on [liquid_glass_renderer](https://pub.dev/packages/liquid_glass_renderer).
+
+### Options
+
+- **Depend on either package.** ADR 0001 rules it out: every app that runs
+  `aero add` would inherit the dependency. liquid_glass_renderer 1.0 is also a
+  pre-release that needs Flutter 3.47.
+- **Copy their code.** The licences allow it, but the engine is thousands of
+  lines and is built around a widget set of its own.
+- **Write our own, and credit them.** Chosen.
+
+### Decision
+
+- `aero_glass.frag` is one shader of about 150 lines: a signed distance for up
+  to eight rounded rectangles, a fold at the rim, a face tone, and the edge
+  light. The fold depth, face tones and rim follow the values that
+  liquid_glass_widgets measured from iOS. Side-by-side renders were used to tune it.
+- `AeroGlassQuality.liquid` is the default. It needs `ImageFilter.shader`, so
+  Impeller, or Flutter web (below). Everywhere else, and when the shader is not listed in pubspec.yaml,
+  it draws as `full`, which has the same tone and rim without the fold.
+- The dark face is held darker than the reference on small controls, so white
+  text keeps about 4.5:1 over a white page.
+- The lens finds its position each time the scene is composited, because a
+  scroll can move a surface without repainting it. The cost is that a scene with
+  glass in it is never retained whole.
+- The registry accepts `.frag` files. The CLI does not edit pubspec.yaml; it
+  prints the lines to add, and `aero doctor` checks them.
+
+- Flutter web has no shader backdrop filter. There the lens composes the layers
+  painted before it into an image and runs the same shader over that.
+- `AeroSoftEdge` uses the same shader with a ramp in place of a shape, because
+  stacked blurs with different heights show a line where each one starts.
+
+### Known gaps
+
+- On Flutter web each lens redraws the layers behind it into an image on every
+  paint. This held 60 fps on one Mac in Chrome; it has not been measured on phones.
+- Not measured on physical devices.
+- Merged surfaces share one material and cannot be rotated on their own.

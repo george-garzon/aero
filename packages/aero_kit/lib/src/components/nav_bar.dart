@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/glass.dart';
 import '../core/motion.dart';
 import '../core/primitives.dart';
 import '../core/style.dart';
@@ -49,12 +50,19 @@ class AeroNavItem<T> {
   final String? semanticLabel;
 }
 
-/// A prominent action in the middle of an [AeroNavBar], such as "New trip".
-/// It is a button, not a destination: it never becomes the selected item.
+/// An action in or beside an [AeroNavBar], such as "New trip": see
+/// [AeroNavBar.centerAction] and [AeroNavBar.trailingAction]. It is a button,
+/// not a destination: it never becomes the selected item.
 class AeroNavAction {
-  const AeroNavAction({required this.icon, required this.semanticLabel, required this.onPressed, this.haptic = AeroHaptic.light});
+  const AeroNavAction({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPressed,
+    this.haptic = AeroHaptic.light,
+  });
 
-  /// Usually an `Icon`; drawn in the accent's `on` color.
+  /// Usually an `Icon`. Drawn in the accent's `on` color in the middle of the
+  /// bar, in the glass's foreground color at its trailing end.
   final Widget icon;
 
   /// Read by screen readers ("New trip"). Required: the button has no text.
@@ -72,6 +80,16 @@ enum AeroNavBarStyle {
 
   /// A full-width glass bar fixed to the bottom edge.
   docked,
+}
+
+/// How an [AeroNavBar] marks the selected item.
+enum AeroNavBarTone {
+  /// An accent-tinted pill; the other items are faded.
+  tinted,
+
+  /// A grey pill behind an accent icon and label; the other items are in the
+  /// foreground color. Labels are small and semibold.
+  neutral,
 }
 
 /// Bottom navigation between three to five top-level destinations.
@@ -93,10 +111,27 @@ enum AeroNavBarStyle {
 /// )
 /// ```
 ///
+/// A floating bar can also be dragged: a finger moving along it picks the
+/// selection up as a crystal lens that bends the icons it passes over, and
+/// lets go on the nearest one. Under reduced motion the pill just follows.
+///
 /// Tapping the selected item again calls [onReselect]: scroll to top there.
 /// Give it [hideOnScroll] and it slides away while the user scrolls down and
 /// springs back as soon as they scroll up. [centerAction] adds a raised
-/// accent button between the middle items.
+/// accent button between the middle items; [trailingAction] puts a quieter
+/// round one at the trailing end, detached from a floating bar:
+///
+/// ```dart
+/// AeroNavBar(
+///   tone: AeroNavBarTone.neutral,
+///   trailingAction: AeroNavAction(
+///     icon: const Icon(Icons.add_rounded),
+///     semanticLabel: 'Add entry',
+///     onPressed: addEntry,
+///   ),
+///   // value, onChanged, items…
+/// )
+/// ```
 class AeroNavBar<T> extends StatefulWidget {
   const AeroNavBar({
     super.key,
@@ -110,9 +145,15 @@ class AeroNavBar<T> extends StatefulWidget {
     this.onReselect,
     this.hideOnScroll,
     this.centerAction,
+    this.trailingAction,
+    this.tone = AeroNavBarTone.tinted,
     this.className,
     this.boxStyle,
-  }) : assert(items.length >= 2 && items.length <= 6, 'AeroNavBar needs two to six items.');
+  }) : assert(items.length >= 2 && items.length <= 6, 'AeroNavBar needs two to six items.'),
+       assert(
+         centerAction == null || trailingAction == null,
+         'Give AeroNavBar a centerAction or a trailingAction, not both.',
+       );
 
   final List<AeroNavItem<T>> items;
   final T value;
@@ -132,12 +173,24 @@ class AeroNavBar<T> extends StatefulWidget {
   /// It never hides while a screen reader is running.
   final ScrollController? hideOnScroll;
 
-  /// A raised accent button in the middle of the bar.
+  /// A raised accent button in the middle of the bar. Not together with
+  /// [trailingAction].
   final AeroNavAction? centerAction;
+
+  /// A round button at the trailing end (the left in right-to-left layouts).
+  /// Floating: a separate circle beside the bar, in the same glass and height.
+  /// Docked: a round button inside the bar. It takes about 72 px from the
+  /// items, so keep to four or five of them on a phone. Not together with
+  /// [centerAction].
+  final AeroNavAction? trailingAction;
+
+  /// How the selected item is marked.
+  final AeroNavBarTone tone;
 
   /// Utility classes over the bar's container. Floating defaults to
   /// `glass rounded-full px-1`; docked to thick glass, no shadow. `bg-*`
-  /// tints the glass.
+  /// tints the glass. The glass, tint, radius and shadow also apply to a
+  /// floating [trailingAction].
   final String? className;
 
   /// A typed style applied after [className]. (Named `boxStyle` because
@@ -145,7 +198,10 @@ class AeroNavBar<T> extends StatefulWidget {
   final AeroStyle? boxStyle;
 
   /// Bar height without the safe-area inset.
-  static const double barHeight = 64;
+  static const double barHeight = 60;
+
+  /// Between a floating bar and its detached [trailingAction].
+  static const double _trailingGap = 8;
 
   /// How much of the bottom edge the bar covers, safe area included. Pad
   /// scrolling content by this much.
@@ -164,6 +220,58 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
   /// 0 shown, 1 hidden below the edge.
   late final AnimationController _hide = AnimationController.unbounded(vsync: this, value: 0);
   bool _hidden = false;
+
+  /// 0 at rest, 1 while the selection is held as a lens.
+  late final AnimationController _hold = AnimationController.unbounded(vsync: this, value: 0);
+  int? _over;
+
+  void _dragStart(double itemW, bool rtl, Offset at) {
+    _over = _index;
+    if (!aeroReduceMotion(context)) {
+      _hold.springTo(1, AeroTheme.of(context).motion.snappy, velocity: _hold.velocity);
+    }
+    _dragTo(itemW, rtl, at);
+  }
+
+  void _dragTo(double itemW, bool rtl, Offset at) {
+    if (_over == null) return;
+    final n = widget.items.length;
+    final slot = (at.dx / itemW - 0.5).clamp(0.0, n - 1.0);
+    final p = rtl ? n - 1 - slot : slot;
+    if (aeroReduceMotion(context)) {
+      _pos.value = p;
+    } else {
+      // A stiff spring, not a jump, so the lens catches up with the finger.
+      _pos.springTo(p, AeroTheme.of(context).motion.snappy, velocity: _pos.velocity);
+    }
+    if (p.round() != _over) {
+      _over = p.round();
+      aeroHaptic(context, widget.haptic);
+    }
+  }
+
+  void _dragEnd() {
+    final i = _over;
+    if (i == null) return;
+    _over = null;
+    final motion = AeroTheme.of(context).motion;
+    if (aeroReduceMotion(context)) {
+      _hold.value = 0;
+    } else {
+      _hold.springTo(0, motion.smooth, velocity: _hold.velocity);
+    }
+    if (i != _index) widget.onChanged?.call(widget.items[i].value);
+    // Settle on what is selected now, which the app may have refused to change.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _over != null) return;
+      if (aeroReduceMotion(context)) {
+        _pos.value = _index.toDouble();
+      } else {
+        _pos.springTo(_index.toDouble(), motion.smooth, velocity: _pos.velocity);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   int get _index => math.max(0, widget.items.indexWhere((i) => i.value == widget.value));
 
@@ -206,7 +314,7 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
       widget.hideOnScroll?.addListener(_onScroll);
       if (widget.hideOnScroll == null) _setHidden(false);
     }
-    if (old.value != widget.value) {
+    if (old.value != widget.value && _over == null) {
       if (aeroReduceMotion(context)) {
         _pos.value = _index.toDouble();
       } else {
@@ -220,6 +328,7 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
     widget.hideOnScroll?.removeListener(_onScroll);
     _pos.dispose();
     _hide.dispose();
+    _hold.dispose();
     super.dispose();
   }
 
@@ -234,6 +343,50 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
     widget.onChanged!(item.value);
   }
 
+  /// Lays the held lens over [capsule], where it can swell past the bar's edge
+  /// and read the icons under it.
+  Widget _lensOver(Widget capsule, AeroStyle s, int slots, bool rtl) {
+    final pad = s.padding?.resolve().resolve(Directionality.of(context)) ?? EdgeInsets.zero;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        capsule,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: LayoutBuilder(
+              builder: (context, constraints) => AnimatedBuilder(
+                animation: Listenable.merge([_pos, _hold]),
+                builder: (context, _) {
+                  final held = _hold.value;
+                  if (held < 0.02) return const SizedBox.shrink();
+                  final itemW = (constraints.maxWidth - pad.horizontal) / slots;
+                  final p = _pos.value.clamp(0.0, slots - 1.0);
+                  // Quick moves draw the lens out sideways and thin it.
+                  final speed = math.min(1.0, _pos.velocity.abs() * 0.06);
+                  final w = itemW + 14 * held + 10 * speed;
+                  final h = constraints.maxHeight + 12 * held - 6 * speed;
+                  final x = pad.left + ((rtl ? slots - 1 - p : p) + 0.5) * itemW - w / 2;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: x,
+                        top: (constraints.maxHeight - h) / 2,
+                        width: w,
+                        height: h,
+                        child: AeroGlass(material: AeroGlassMaterial.clear, borderRadius: BorderRadius.circular(h / 2)),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = AeroTheme.of(context);
@@ -244,6 +397,8 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final action = widget.centerAction;
     final half = n ~/ 2;
+    final trailing = widget.trailingAction;
+    final neutral = widget.tone == AeroNavBarTone.neutral;
     final slots = action == null ? n : n + 1;
     // Item index (fractional while moving) to slot, skipping the action's slot.
     double slotOf(double p) => action == null ? p : p + (p - (half - 1)).clamp(0.0, 1.0);
@@ -255,21 +410,27 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
           children: [
             // The selection pill. It stretches with its speed, like a drop.
             AnimatedBuilder(
-              animation: _pos,
+              animation: Listenable.merge([_pos, _hold]),
               builder: (context, _) {
                 final p = _pos.value.clamp(-0.2, n - 1 + 0.2);
                 final stretch = math.min(0.35, _pos.velocity.abs() * 0.04);
-                final w = (itemW - 8) * (1 + stretch);
+                final w = (itemW - (neutral && floating ? 0 : 8)) * (1 + stretch);
                 final slot = slotOf(p);
-                final x = (rtl ? (slots - 1 - slot) : slot) * itemW + (itemW - w) / 2;
+                // Held, the pill gives way to the lens.
+                final faded = 1 - 0.7 * _hold.value.clamp(0.0, 1.0);
+                var x = (rtl ? (slots - 1 - slot) : slot) * itemW + (itemW - w) / 2;
+                // A full-width pill has no slack at the ends: keep it inside.
+                if (neutral) x = x.clamp(0.0, math.max(0.0, constraints.maxWidth - w));
                 return Positioned(
                   left: x,
-                  top: 6,
-                  bottom: 6,
+                  top: neutral ? 4 : 6,
+                  bottom: neutral ? 4 : 6,
                   width: w,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: c.accent.withValues(alpha: theme.isDark ? 0.22 : 0.12),
+                      color: neutral
+                          ? c.foreground.withValues(alpha: 0.1 * faded)
+                          : c.accent.withValues(alpha: (theme.isDark ? 0.22 : 0.12) * faded),
                       borderRadius: BorderRadius.circular(floating ? 999 : theme.radii.lg),
                     ),
                   ),
@@ -288,6 +449,7 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
                       selected: i == _index,
                       enabled: widget.onChanged != null,
                       showLabel: widget.showLabels,
+                      neutral: neutral,
                       onTap: () => _select(i),
                     ),
                   ),
@@ -296,17 +458,26 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
             ),
           ],
         );
+        // With a centre action the tabs are not one track to drag along.
+        final draggable = floating && action == null && widget.onChanged != null;
         return SizedBox(
           height: AeroNavBar.barHeight,
           child: Stack(
             children: [
               Positioned.fill(
-                child: Semantics(
-                  container: true,
-                  role: SemanticsRole.tabBar,
-                  label: widget.semanticLabel,
-                  explicitChildNodes: true,
-                  child: tabs,
+                child: GestureDetector(
+                  excludeFromSemantics: true,
+                  onHorizontalDragStart: draggable ? (d) => _dragStart(itemW, rtl, d.localPosition) : null,
+                  onHorizontalDragUpdate: draggable ? (d) => _dragTo(itemW, rtl, d.localPosition) : null,
+                  onHorizontalDragEnd: draggable ? (_) => _dragEnd() : null,
+                  onHorizontalDragCancel: draggable ? _dragEnd : null,
+                  child: Semantics(
+                    container: true,
+                    role: SemanticsRole.tabBar,
+                    label: widget.semanticLabel,
+                    explicitChildNodes: true,
+                    child: tabs,
+                  ),
                 ),
               ),
               if (action != null)
@@ -323,13 +494,14 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
       },
     );
 
-    // Arrow keys move between destinations once one has focus.
-    bar = Shortcuts(
+    // Arrow keys move between destinations, and to the trailing action, once
+    // one of them has focus.
+    Widget arrowKeys(Widget child) => Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.arrowLeft): DirectionalFocusIntent(TraversalDirection.left),
         SingleActivator(LogicalKeyboardKey.arrowRight): DirectionalFocusIntent(TraversalDirection.right),
       },
-      child: FocusTraversalGroup(child: bar),
+      child: FocusTraversalGroup(child: child),
     );
 
     // Bars keep their size: labels grow with the text setting up to 1.3×.
@@ -347,17 +519,61 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
         className: widget.className,
         style: widget.boxStyle,
       );
+      Widget capsule = _lensOver(
+        buildAeroBox(context, s, child: trailing == null ? arrowKeys(bar) : bar),
+        s,
+        slots,
+        rtl,
+      );
+      if (trailing != null) {
+        capsule = arrowKeys(
+          // The two glass surfaces never overlap: one backdrop serves both.
+          AeroGlassGroup(
+            child: Row(
+              spacing: AeroNavBar._trailingGap,
+              children: [
+                Expanded(child: capsule),
+                _TrailingButton(
+                  action: trailing,
+                  size: AeroNavBar.barHeight,
+                  surface: AeroStyle(
+                    glass: s.glass,
+                    background: s.background,
+                    radius: s.radius,
+                    elevation: s.elevation,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
       result = Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, math.max(safe, 12)),
         child: Center(
           heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: buildAeroBox(context, s, child: bar),
-          ),
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: capsule),
         ),
       );
     } else {
+      if (trailing != null) {
+        bar = Row(
+          children: [
+            Expanded(child: bar),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4, end: 12),
+              child: _TrailingButton(
+                action: trailing,
+                size: math.max(48, theme.minTouchTarget),
+                surface: AeroStyle(
+                  background: AeroColor.foreground.withOpacity(theme.isDark ? 0.14 : 0.08),
+                  radius: const AeroCorner.token(AeroRadius.full),
+                ),
+              ),
+            ),
+          ],
+        );
+      }
       final s = resolveAeroStyle(
         context,
         base: const AeroStyle(glass: AeroGlassMaterial.thick, elevation: AeroElevation.none),
@@ -374,7 +590,7 @@ class _AeroNavBarState<T> extends State<AeroNavBar<T>> with TickerProviderStateM
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: c.border, width: 0.5)),
             ),
-            child: bar,
+            child: arrowKeys(bar),
           ),
         ),
       );
@@ -419,7 +635,11 @@ class _CenterButton extends StatelessWidget {
           child: Container(
             width: d,
             height: d,
-            decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, boxShadow: theme.shadow(AeroElevation.md)),
+            decoration: BoxDecoration(
+              color: c.accent,
+              shape: BoxShape.circle,
+              boxShadow: theme.shadow(AeroElevation.md),
+            ),
             child: Center(
               child: IconTheme.merge(
                 data: IconThemeData(color: c.onAccent, size: 24),
@@ -433,20 +653,73 @@ class _CenterButton extends StatelessWidget {
   }
 }
 
+/// The round button at the trailing end, on the given [surface].
+class _TrailingButton extends StatelessWidget {
+  const _TrailingButton({required this.action, required this.size, required this.surface});
+  final AeroNavAction action;
+  final double size;
+  final AeroStyle surface;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AeroTheme.of(context);
+    final glass = surface.glass != null;
+    return AeroGlassTouch(
+      enabled: glass && action.onPressed != null,
+      child: AeroPressable(
+        onPressed: action.onPressed,
+        haptic: action.haptic,
+        semanticLabel: action.semanticLabel,
+        scale: glass ? 1.05 : 0.9,
+        focusRadius: BorderRadius.circular(surface.radius?.resolve(theme.radii) ?? 0),
+        child: SizedBox.square(
+          dimension: size,
+          child: buildAeroBox(
+            context,
+            surface,
+            child: Center(
+              // Only the icon dims when disabled: fading glass would lose its blur.
+              child: Opacity(
+                opacity: action.onPressed == null ? 0.45 : 1,
+                child: IconTheme.merge(
+                  data: const IconThemeData(size: 26),
+                  child: ExcludeSemantics(child: action.icon),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NavButton extends StatelessWidget {
-  const _NavButton({required this.item, required this.selected, required this.enabled, required this.showLabel, required this.onTap});
+  const _NavButton({
+    required this.item,
+    required this.selected,
+    required this.enabled,
+    required this.showLabel,
+    required this.neutral,
+    required this.onTap,
+  });
 
   final AeroNavItem<Object?> item;
   final bool selected;
   final bool enabled;
   final bool showLabel;
+  final bool neutral;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = AeroTheme.of(context);
     final c = theme.colors;
-    final color = selected ? c.accent : c.muted;
+    final color = selected
+        ? c.accent
+        : neutral
+        ? c.foreground
+        : c.foreground.withValues(alpha: 0.75);
     final label = item.semanticLabel ?? item.label;
     final hasCount = (item.badgeCount ?? 0) > 0;
     // A surface-colored rim lifts the badge off the icon.
@@ -455,7 +728,11 @@ class _NavButton extends StatelessWidget {
     final Widget? badge = item.badge != null
         ? (numeric != null && numeric >= 0
               ? AeroBadge.count(numeric, size: AeroBadgeSize.sm, style: rim)
-              : AeroBadge(item.badge!, size: AeroBadgeSize.sm, style: AeroBadge.solidStyle(AeroBadgeVariant.destructive).merge(rim)))
+              : AeroBadge(
+                  item.badge!,
+                  size: AeroBadgeSize.sm,
+                  style: AeroBadge.solidStyle(AeroBadgeVariant.destructive).merge(rim),
+                ))
         : hasCount
         ? AeroBadge.count(item.badgeCount!, size: AeroBadgeSize.sm, style: rim)
         : item.dot
@@ -512,7 +789,7 @@ class _NavButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.typography
                         .textStyle(color: color, size: AeroTextSize.xs)
-                        .copyWith(fontSize: 11, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
+                        .copyWith(fontSize: 10, fontWeight: selected || neutral ? FontWeight.w600 : FontWeight.w500),
                   ),
               ],
             ),

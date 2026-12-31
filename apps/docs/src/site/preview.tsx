@@ -4,7 +4,8 @@ import { DEMOS } from '@/content'
 
 import { CodeBlock } from './code'
 import { GridBackdrop, Stage } from './chrome'
-import { Expand, Monitor, Phone, Play, Reset } from './icons'
+import { ArrowRight, Expand, Monitor, Phone, Reset } from './icons'
+import { IPHONE, IPhone, IPhoneViewport } from './iphone'
 import { useTheme } from './theme'
 
 // Live Flutter previews. Each one is the showcase's Flutter web build in an iframe. A page's hero
@@ -38,7 +39,9 @@ type Msg = { source: 'aero-preview'; type: 'aero:ready'; demo: string }
 const isReady = (d: unknown): d is Msg =>
   typeof d === 'object' && d !== null && (d as Msg).source === 'aero-preview' && (d as Msg).type === 'aero:ready' && typeof (d as Msg).demo === 'string'
 
-export const previewUrl = (demo: string, theme: string) => `/preview/index.html?demo=${encodeURIComponent(demo)}&theme=${theme}&preset=minimal&platform=ios&embed=1`
+/** `phone` keeps the space under the iPhone's status bar and home indicator clear, as a device would. */
+export const previewUrl = (demo: string, theme: string, phone = false) =>
+  `/preview/index.html?demo=${encodeURIComponent(demo)}&theme=${theme}&preset=minimal&platform=ios&embed=1${phone ? `&safe=${IPHONE.safeTop},${IPHONE.safeBottom}` : ''}`
 
 /** The live preview area alone: poster, Run, controls. */
 export function LivePreview({
@@ -109,22 +112,20 @@ export function LivePreview({
     }
   }, [autoStart, instance])
 
-  const w = frame === 'mobile' ? 390 : undefined
+  const mobile = frame === 'mobile'
+  const Frame = mobile ? IPhoneFrame : WideFrame
   return (
     <div className="flex flex-col">
-      <Stage className="overflow-hidden p-4 sm:p-8" >
-        <div
-          className={`relative isolate overflow-hidden bg-background transition-[width] duration-300 ${frame === 'mobile' ? 'rounded-[28px] border border-border-strong shadow-sm' : 'w-full rounded-xl border border-border'}`}
-          style={{ width: w, maxWidth: '100%', height }}
-        >
+      <Stage className="overflow-hidden p-4 sm:p-8">
+        <Frame height={height}>
           {/* The grid sits behind the showcased component: the embedded Flutter view is transparent. */}
           <GridBackdrop />
           {running ? (
             <iframe
-              key={nonce}
+              key={`${nonce}-${frame}`}
               ref={iframe}
               title={`Live Flutter preview: ${demo}`}
-              src={previewUrl(demo, startTheme.current)}
+              src={previewUrl(demo, startTheme.current, mobile)}
               className="size-full border-0 bg-transparent"
               // Must match the embedded page's scheme, or browsers paint the iframe opaque in dark mode.
               style={{ colorScheme: 'light' }}
@@ -138,26 +139,22 @@ export function LivePreview({
                 </p>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={run}
-                    className="press inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-ui font-medium text-background hover:opacity-90"
-                  >
-                    <Play width={14} height={14} /> Run live preview
+                  <button type="button" onClick={run} className="home-cta">
+                    Run live preview <ArrowRight />
                   </button>
                   <p className="max-w-[40ch] text-caption text-faint">Starts the real Flutter component, built for the web. One preview runs at a time.</p>
                 </>
               )}
             </div>
           )}
-        </div>
+        </Frame>
       </Stage>
       <div className="flex flex-wrap items-center gap-1 border-t border-border px-2 py-1.5">
         <div role="group" aria-label="Frame" className="flex items-center rounded-lg p-0.5">
-          <FrameButton on={frame === 'mobile'} onClick={() => setFrame('mobile')} label="Phone frame">
+          <FrameButton on={frame === 'mobile'} onClick={() => { startTheme.current = theme; setReady(false); setFrame('mobile') }} label="iPhone 18 frame">
             <Phone />
           </FrameButton>
-          <FrameButton on={frame === 'desktop'} onClick={() => setFrame('desktop')} label="Full width">
+          <FrameButton on={frame === 'desktop'} onClick={() => { startTheme.current = theme; setReady(false); setFrame('desktop') }} label="Full width">
             <Monitor />
           </FrameButton>
         </div>
@@ -186,6 +183,24 @@ export function LivePreview({
   )
 }
 
+type FrameProps = { height: number; children: React.ReactNode }
+
+function IPhoneFrame({ children }: FrameProps) {
+  return (
+    <IPhone className="w-full max-w-[370px]">
+      <IPhoneViewport>{children}</IPhoneViewport>
+    </IPhone>
+  )
+}
+
+function WideFrame({ height, children }: FrameProps) {
+  return (
+    <div className="relative isolate w-full overflow-hidden rounded-xl border border-border bg-background" style={{ height }}>
+      {children}
+    </div>
+  )
+}
+
 function FrameButton({ on, onClick, label, children }: { on: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
   return (
     <button
@@ -209,7 +224,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
 }
 
 /** A demo: Preview | Code tabs. The code is the checked-in Dart file itself. */
-export function DemoTabs({ id, instance, title, phone, autoStart }: { id: string; instance: string; title?: string; phone?: boolean; autoStart?: boolean }) {
+export function DemoTabs({ id, instance, title, autoStart }: { id: string; instance: string; title?: string; autoStart?: boolean }) {
   const demo = DEMOS[id]
   if (!demo) throw new Error(`Unknown demo "${id}"`)
   const [tab, setTab] = useState<'preview' | 'code'>('preview')
@@ -245,7 +260,7 @@ export function DemoTabs({ id, instance, title, phone, autoStart }: { id: string
       </div>
       {/* The preview stays mounted so a running Flutter app keeps its state while you read the code. */}
       <div id={`${instance}-panel-preview`} role="tabpanel" aria-labelledby={`${instance}-tab-preview`} hidden={tab !== 'preview'}>
-        <LivePreview demo={id} instance={instance} phone={phone} height={phone ? 640 : 380} autoStart={autoStart} />
+        <LivePreview demo={id} instance={instance} phone={demo.phone} height={380} autoStart={autoStart} />
       </div>
       <div id={`${instance}-panel-code`} role="tabpanel" aria-labelledby={`${instance}-tab-code`} hidden={tab !== 'code'}>
         <div className="flex items-center justify-between border-b border-border pr-1 pl-4">

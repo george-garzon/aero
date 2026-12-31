@@ -2,8 +2,8 @@ import 'package:aero_kit/aero_kit.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
-/// A large title that collapses into the bar as you scroll; the bar turns to
-/// glass once the photos slide under it.
+/// A large title that collapses into the bar as you scroll. Photos blur and
+/// fade as they slide under it, and the buttons float on glass.
 class TopBarLargeDemo extends StatefulWidget {
   const TopBarLargeDemo({super.key});
 
@@ -15,12 +15,12 @@ class _TopBarLargeDemoState extends State<TopBarLargeDemo> {
   final scroll = ScrollController();
 
   static const albums = [
-    ('Iceland', 'March · 214 photos', [Color(0xFF0EA5E9), Color(0xFF6366F1)]),
-    ('Lisbon', 'May · 98 photos', [Color(0xFFF97316), Color(0xFFEF4444)]),
-    ('Kyoto', 'April · 301 photos', [Color(0xFFEC4899), Color(0xFFA855F7)]),
-    ('Patagonia', 'January · 157 photos', [Color(0xFF22C55E), Color(0xFF0EA5E9)]),
-    ('Marrakesh', 'October · 76 photos', [Color(0xFFF59E0B), Color(0xFFF97316)]),
-    ('Oaxaca', 'November · 120 photos', [Color(0xFFA855F7), Color(0xFFEF4444)]),
+    ('Yosemite', 'January · 214 photos', 'half-dome', Alignment.center),
+    ('Palm Coast', 'May · 98 photos', 'coast', Alignment.center),
+    ('Moraine Lake', 'August · 301 photos', 'moraine-lake', Alignment.center),
+    ('Night skies', 'January · 57 photos', 'half-dome', Alignment.topCenter),
+    ('Reflections', 'August · 76 photos', 'moraine-lake', Alignment.bottomCenter),
+    ('From above', 'May · 120 photos', 'coast', Alignment.topCenter),
   ];
 
   @override
@@ -41,14 +41,21 @@ class _TopBarLargeDemoState extends State<TopBarLargeDemo> {
           itemCount: albums.length,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, i) {
-            final (name, detail, colors) = albums[i];
+            final (name, detail, photo, alignment) = albums[i];
             return Container(
-              height: 140,
+              // Grows when large text wraps.
+              constraints: const BoxConstraints(minHeight: 140),
               padding: const EdgeInsets.all(16),
               alignment: Alignment.bottomLeft,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+                image: DecorationImage(
+                  image: AssetImage('assets/photos/$photo.webp'),
+                  fit: BoxFit.cover,
+                  alignment: alignment,
+                  // Slightly darker, so white text reads over bright parts.
+                  colorFilter: const ColorFilter.mode(Color(0x38000000), BlendMode.srcATop),
+                ),
               ),
               child: AeroBox(
                 children: [
@@ -68,7 +75,9 @@ class _TopBarLargeDemoState extends State<TopBarLargeDemo> {
             AeroIconButton(
               icon: const Icon(Icons.add_rounded),
               semanticLabel: 'New album',
-              variant: AeroButtonVariant.ghost,
+              variant: AeroButtonVariant.glass,
+              size: AeroButtonSize.sm,
+              className: 'rounded-full',
               onPressed: () {},
             ),
           ],

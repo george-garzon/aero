@@ -14,8 +14,14 @@ class _NavBarFloatingDemoState extends State<NavBarFloatingDemo> {
   int tab = 0;
 
   static const titles = ['Explore', 'Trips', 'Saved', 'Profile'];
-  static const tints = [Color(0xFF0EA5E9), Color(0xFFF97316), Color(0xFF22C55E), Color(0xFFA855F7), Color(0xFFEF4444)];
-  static const places = ['Kyoto', 'Lisbon', 'Reykjavík', 'Oaxaca', 'Hoi An', 'Cape Town', 'Tbilisi', 'Valparaíso'];
+  static const places = [
+    ('Moraine Lake', 'moraine-lake', Alignment.center),
+    ('Palm Coast', 'coast', Alignment.center),
+    ('Half Dome', 'half-dome', Alignment.center),
+    ('Lake shore', 'moraine-lake', Alignment.bottomCenter),
+    ('The shallows', 'coast', Alignment.topCenter),
+    ('Yosemite forest', 'half-dome', Alignment.bottomCenter),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -28,17 +34,19 @@ class _NavBarFloatingDemoState extends State<NavBarFloatingDemo> {
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, i) {
             if (i == 0) return AeroText(titles[tab], className: 'text-3xl font-bold tracking-tight');
-            final place = places[(i - 1 + tab * 2) % places.length];
+            final (place, photo, alignment) = places[(i - 1 + tab) % places.length];
             return Container(
-              height: 120,
+              constraints: const BoxConstraints(minHeight: 150),
               padding: const EdgeInsets.all(16),
               alignment: Alignment.bottomLeft,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [tints[i % tints.length], tints[(i + 1) % tints.length]],
+                image: DecorationImage(
+                  image: AssetImage('assets/photos/$photo.webp'),
+                  fit: BoxFit.cover,
+                  alignment: alignment,
+                  // Slightly darker, so white text reads over bright parts.
+                  colorFilter: const ColorFilter.mode(Color(0x38000000), BlendMode.srcATop),
                 ),
               ),
               child: AeroText(place, className: 'text-xl font-bold text-white'),

@@ -537,7 +537,7 @@ void main() {
       await settle(tester);
       expect(find.text('Share'), findsOneWidget);
       expect(find.byKey(cardKey), findsNWidgets(2));
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.bySubtype<BackdropFilter>(), findsOneWidget);
       final preview = tester.getRect(find.byKey(cardKey).last);
       expect(preview.width, greaterThan(before.width + 4));
       expect(preview.center.dx, moreOrLessEquals(before.center.dx, epsilon: 1));
@@ -593,7 +593,7 @@ void main() {
       await settle(tester);
       expect(find.text('Share'), findsOneWidget);
       expect(find.byKey(cardKey), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsNothing);
+      expect(find.bySubtype<BackdropFilter>(), findsNothing);
       final panel = find.ancestor(of: find.text('Share'), matching: find.byType(AeroPopoverPanel));
       expect(tester.getTopLeft(panel).dx, moreOrLessEquals(at.dx, epsilon: 1));
       expect(tester.getTopLeft(panel).dy, moreOrLessEquals(at.dy, epsilon: 1));

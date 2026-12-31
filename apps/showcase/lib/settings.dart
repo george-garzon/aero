@@ -17,7 +17,7 @@ class ShowcaseSettings {
           'dark' => AeroThemeMode.dark,
           _ => AeroThemeMode.system,
         },
-        preset: q['preset'] == 'native' ? 'native' : 'minimal',
+        preset: const {'native', 'logbook'}.contains(q['preset']) ? q['preset']! : 'minimal',
         platform: switch (q['platform']) {
           'ios' => TargetPlatform.iOS,
           'android' => TargetPlatform.android,
@@ -31,8 +31,15 @@ class ShowcaseSettings {
   /// `null`: the real platform.
   final TargetPlatform? platform;
 
-  AeroPreset get aeroPreset =>
-      preset == 'native' ? AeroPreset.native(platform: platform) : AeroPreset.minimal(platform: platform);
+  AeroPreset get aeroPreset {
+    final p = switch (preset) {
+      'native' => AeroPreset.native(platform: platform),
+      'logbook' => AeroPreset.logbook(platform: platform),
+      _ => AeroPreset.minimal(platform: platform),
+    };
+    // Apple devices have San Francisco; browsers get Inter, its closest open match.
+    return kIsWeb ? p.withFont('Inter') : p;
+  }
 
   ShowcaseSettings copyWith({AeroThemeMode? mode, String? preset, TargetPlatform? platform}) =>
       ShowcaseSettings(mode: mode ?? this.mode, preset: preset ?? this.preset, platform: platform ?? this.platform);

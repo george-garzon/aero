@@ -124,6 +124,7 @@ class _SettingsPanel extends StatelessWidget {
               tabs: const [
                 AeroTab(value: 'minimal', label: 'Minimal'),
                 AeroTab(value: 'native', label: 'Native'),
+                AeroTab(value: 'logbook', label: 'Logbook'),
               ],
             ),
           ),

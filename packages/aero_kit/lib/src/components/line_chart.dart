@@ -56,6 +56,7 @@ class AeroLineChart<T> extends StatefulWidget {
     this.xAxis = const AeroChartXAxis(),
     this.yAxis = const AeroChartYAxis(visible: false),
     this.grid = true,
+    this.referenceLines = const [],
     this.tooltip = const AeroChartTooltip(),
     this.legend,
     this.height,
@@ -86,6 +87,9 @@ class AeroLineChart<T> extends StatefulWidget {
 
   /// Horizontal lines at the vertical axis' ticks.
   final bool grid;
+
+  /// Lines across the plot at fixed values, such as a goal.
+  final List<AeroChartReferenceLine> referenceLines;
 
   /// `null` turns the tooltip off.
   final AeroChartTooltip? tooltip;
@@ -152,8 +156,9 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
       for (var s = 0; s < next.points.length; s++)
         [
           for (var i = 0; i < next.points[s].length; i++)
-            if (s < shown.length && shown[s].isNotEmpty)
-              shown[s][(i * shown[s].length / next.points[s].length).floor().clamp(0, shown[s].length - 1)]
+            // Points past a series' old end start there, so the line grows on.
+            if (s < shown.length && _model.counts[s] > 0)
+              shown[s][(i * shown[s].length / next.points[s].length).floor().clamp(0, _model.counts[s] - 1)]
             else
               Offset(next.points[s][i].dx, next.zero),
         ],
@@ -206,7 +211,7 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
 
   String _describe(int i) {
     final values = [
-      for (var s = 0; s < widget.series.length; s++) '${widget.series[s].label} ${_value(_model.raw[s][i])}',
+      for (var s = 0; s < widget.series.length; s++) '${widget.series[s].label} ${i < _model.counts[s] ? _value(_model.raw[s][i]) : 'no data'}',
     ].join(', ');
     return '${_model.labels[i]}. $values';
   }
@@ -214,9 +219,10 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
   String get _summary {
     if (_n == 0) return 'No data';
     final names = widget.series.map((s) => s.label).join(', ');
+    final references = aeroChartReferenceSummary(widget.referenceLines, _value);
     return _n == 1
-        ? '1 point, ${_model.labels.first}. $names'
-        : '$_n points, ${_model.labels.first} to ${_model.labels.last}. $names';
+        ? '1 point, ${_model.labels.first}. $names$references'
+        : '$_n points, ${_model.labels.first} to ${_model.labels.last}. $names$references';
   }
 
   String _tickText(double v) => (widget.yAxis.format ?? aeroChartFormatNumber)(v);
@@ -240,16 +246,27 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
           : 0.0;
       final xAxisH = widget.xAxis.visible ? widget.xAxis.tickMargin + lineH : 0.0;
       final top = math.max(widget.padding.top, widget.yAxis.visible ? lineH / 2 : 0.0);
+      final trailing = widget.yAxis.side == AeroChartAxisSide.trailing;
+      final left = widget.padding.left + (trailing ? 0 : yAxisW);
       final plot = Rect.fromLTRB(
-        widget.padding.left + yAxisW,
+        left,
         top,
-        math.max(widget.padding.left + yAxisW + 1, w - widget.padding.right),
+        math.max(left + 1, w - widget.padding.right - (trailing ? yAxisW : 0)),
         math.max(top + 1, h - widget.padding.bottom - xAxisH),
       );
       _plot = plot;
 
       Offset px(Offset n) => Offset(plot.left + n.dx * plot.width, plot.bottom - n.dy * plot.height);
       double tickY(double v) => plot.bottom - (v - _model.min) / (_model.max - _model.min) * plot.height;
+      double rowX(int i) => plot.left + (_n == 1 ? 0.5 : i / (_n - 1)) * plot.width;
+      final ticks = [for (var i = 0; i < _n; i += widget.xAxis.tickInterval) i];
+      final references = AeroChartReferenceMark.resolve(
+        widget.referenceLines,
+        colors: c,
+        min: _model.min,
+        max: _model.max,
+        position: tickY,
+      );
 
       return SizedBox(
         width: w,
@@ -271,11 +288,12 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
                   child: CustomPaint(
                     painter: _LineChartPainter(
                       plot: plot,
-                      lines: lines,
+                      lines: [for (var s = 0; s < lines.length; s++) lines[s].sublist(0, _model.counts[s])],
+                      cursorX: active == null ? null : lines.first[active].dx,
                       colors: colors,
                       dashed: [for (final s in widget.series) s.dashed],
                       curve: widget.curve,
-                      strokeWidth: widget.strokeWidth,
+                      strokeWidths: [for (final s in widget.series) s.strokeWidth ?? widget.strokeWidth],
                       dots: widget.dots,
                       dotRadius: widget.dotRadius,
                       dotFill: c.background,
@@ -287,24 +305,26 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
                           ? [for (var i = 0; i < _model.ticks.length; i++) (tickY(_model.ticks[i]), yLabels[i])]
                           : const [],
                       yTickMargin: widget.yAxis.tickMargin,
+                      ySide: widget.yAxis.side,
                       xLabels: widget.xAxis.visible
                           ? [
-                              for (var i = 0; i < _n; i++)
-                                (
-                                  plot.left + (_n == 1 ? 0.5 : i / (_n - 1)) * plot.width,
-                                  widget.xAxis.format?.call(_model.labels[i]) ?? _model.labels[i],
-                                ),
+                              for (final i in ticks)
+                                (rowX(i), widget.xAxis.format?.call(_model.labels[i]) ?? _model.labels[i]),
                             ]
                           : const [],
                       xTickMargin: widget.xAxis.tickMargin,
                       xMinTickGap: widget.xAxis.minTickGap,
+                      xLabelAlign: widget.xAxis.labelAlign,
+                      gridXs: widget.xAxis.grid ? [for (final i in ticks) rowX(i)] : const [],
+                      references: references,
+                      endDots: [for (final s in widget.series) s.endDot],
                       labelStyle: labelStyle,
                       textScaler: scaler,
                       active: active,
                     ),
                   ),
                 ),
-                if (active != null && widget.tooltip != null)
+                if (active != null && widget.tooltip != null && _model.counts.any((n) => active < n))
                   AeroChartTooltipOverlay(
                     anchor: anchor!,
                     child: AeroChartTooltipCard(
@@ -312,12 +332,13 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
                       label: widget.tooltip!.labelFormat?.call(_model.labels[active]) ?? _model.labels[active],
                       rows: [
                         for (var s = 0; s < widget.series.length; s++)
-                          AeroChartTooltipRow(
-                            color: colors[s],
-                            label: widget.series[s].label,
-                            value: _value(_model.raw[s][active]),
-                            icon: widget.series[s].icon,
-                          ),
+                          if (active < _model.counts[s])
+                            AeroChartTooltipRow(
+                              color: colors[s],
+                              label: widget.series[s].label,
+                              value: _value(_model.raw[s][active]),
+                              icon: widget.series[s].icon,
+                            ),
                       ],
                     ),
                   ),
@@ -357,13 +378,17 @@ class _AeroLineChartState<T> extends State<AeroLineChart<T>> with SingleTickerPr
 // ── Model ─────────────────────────────────────────────────────────────────
 
 class _LineModel {
-  _LineModel._(this.labels, this.raw, this.points, this.ticks);
+  _LineModel._(this.labels, this.raw, this.counts, this.points, this.ticks);
 
   static _LineModel from<T>(AeroLineChart<T> w) {
     final n = w.data.length;
     final labels = [for (final row in w.data) w.x(row)];
     final raw = [
       for (final s in w.series) [for (final row in w.data) aeroChartFinite(s.value(row))],
+    ];
+    final counts = [
+      for (final s in w.series)
+        aeroChartDrawnCount([for (final row in w.data) s.value(row)], endAtNull: s.endAtNull || s.endDot),
     ];
     var lo = 0.0;
     var hi = 0.0;
@@ -373,12 +398,17 @@ class _LineModel {
         hi = math.max(hi, v);
       }
     }
+    for (final v in aeroChartReferenceValues(w.referenceLines)) {
+      lo = math.min(lo, v);
+      hi = math.max(hi, v);
+    }
     final ticks = aeroChartNiceTicks(lo, hi, w.yAxis.tickCount);
     final min = ticks.first;
     final span = ticks.last - min;
     return _LineModel._(
       labels,
       raw,
+      counts,
       [
         for (final s in raw)
           [
@@ -392,6 +422,9 @@ class _LineModel {
 
   final List<String> labels;
   final List<List<double>> raw;
+
+  /// How many points of each series are drawn; the rest are after its end.
+  final List<int> counts;
 
   /// Points normalised to 0–1 on both axes, per series then per row.
   final List<List<Offset>> points;
@@ -410,6 +443,7 @@ class _LineModel {
       if (o.ticks[i] != ticks[i]) return false;
     }
     for (var s = 0; s < raw.length; s++) {
+      if (o.counts[s] != counts[s]) return false;
       for (var i = 0; i < raw[s].length; i++) {
         if (o.raw[s][i] != raw[s][i]) return false;
       }
@@ -424,10 +458,11 @@ class _LineChartPainter extends CustomPainter {
   _LineChartPainter({
     required this.plot,
     required this.lines,
+    required this.cursorX,
     required this.colors,
     required this.dashed,
     required this.curve,
-    required this.strokeWidth,
+    required this.strokeWidths,
     required this.dots,
     required this.dotRadius,
     required this.dotFill,
@@ -437,9 +472,14 @@ class _LineChartPainter extends CustomPainter {
     required this.gridColor,
     required this.yLabels,
     required this.yTickMargin,
+    required this.ySide,
     required this.xLabels,
     required this.xTickMargin,
     required this.xMinTickGap,
+    required this.xLabelAlign,
+    required this.gridXs,
+    required this.references,
+    required this.endDots,
     required this.labelStyle,
     required this.textScaler,
     required this.active,
@@ -447,10 +487,13 @@ class _LineChartPainter extends CustomPainter {
 
   final Rect plot;
   final List<List<Offset>> lines;
+
+  /// The vertical cursor through the active row, in pixels.
+  final double? cursorX;
   final List<Color> colors;
   final List<bool> dashed;
   final AeroChartCurve curve;
-  final double strokeWidth;
+  final List<double> strokeWidths;
   final AeroChartDots dots;
   final double dotRadius;
   final Color dotFill;
@@ -462,9 +505,16 @@ class _LineChartPainter extends CustomPainter {
   final Color gridColor;
   final List<(double, String)> yLabels;
   final double yTickMargin;
+  final AeroChartAxisSide ySide;
   final List<(double, String)> xLabels;
   final double xTickMargin;
   final double xMinTickGap;
+  final AeroChartLabelAlign xLabelAlign;
+
+  /// Vertical grid positions, in pixels.
+  final List<double> gridXs;
+  final List<AeroChartReferenceMark> references;
+  final List<bool> endDots;
   final TextStyle labelStyle;
   final TextScaler textScaler;
   final int? active;
@@ -472,9 +522,10 @@ class _LineChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     aeroChartPaintGrid(canvas, plot, gridYs, gridColor);
+    aeroChartPaintVerticalGrid(canvas, plot, gridXs, gridColor);
+    aeroChartPaintReferenceLines(canvas, plot, references);
 
-    if (active case final i? when lines.isNotEmpty && i < lines.first.length) {
-      final x = lines.first[i].dx;
+    if (cursorX case final x?) {
       canvas.drawLine(
         Offset(x, plot.top),
         Offset(x, plot.bottom),
@@ -486,10 +537,11 @@ class _LineChartPainter extends CustomPainter {
 
     final revealX = plot.left + plot.width * reveal;
     canvas.save();
-    canvas.clipRect(Rect.fromLTRB(-size.width, -size.height, revealX + strokeWidth + dotRadius, size.height * 2));
+    canvas.clipRect(Rect.fromLTRB(-size.width, -size.height, revealX + strokeWidths.fold<double>(0, math.max) + dotRadius, size.height * 2));
     for (var s = 0; s < lines.length; s++) {
       final pts = lines[s];
       if (pts.length < 2) continue;
+      final strokeWidth = strokeWidths[s];
       var path = Path();
       aeroChartAddCurve(path, pts, curve, start: true);
       if (dashed[s]) path = aeroChartDashPath(path, dash: strokeWidth * 3, gap: strokeWidth * 2.5);
@@ -511,10 +563,12 @@ class _LineChartPainter extends CustomPainter {
         final isActive = i == active;
         // A lone point has no line, so it always gets a dot.
         final lone = lines[s].length == 1;
-        if (!isActive && ((dots != AeroChartDots.all && !lone) || p.dx > revealX + 0.5)) continue;
+        final end = endDots[s] && i == lines[s].length - 1;
+        if (!isActive && ((dots != AeroChartDots.all && !lone && !end) || p.dx > revealX + 0.5)) continue;
         final r = isActive ? dotRadius + 1 : dotRadius;
         canvas.drawCircle(p, r, Paint()..color = colors[s]);
-        canvas.drawCircle(p, math.max(0, r - strokeWidth), Paint()..color = isActive ? colors[s] : dotFill);
+        final solid = isActive || end;
+        canvas.drawCircle(p, math.max(0, r - strokeWidths[s]), Paint()..color = solid ? colors[s] : dotFill);
         if (isActive) {
           canvas.drawCircle(
             p,
@@ -528,7 +582,16 @@ class _LineChartPainter extends CustomPainter {
       }
     }
 
-    aeroChartPaintYLabels(canvas, yLabels, right: plot.left - yTickMargin, style: labelStyle, scaler: textScaler);
+    aeroChartPaintReferenceLabels(canvas, plot, references, style: labelStyle, scaler: textScaler);
+    final trailing = ySide == AeroChartAxisSide.trailing;
+    aeroChartPaintYLabels(
+      canvas,
+      yLabels,
+      right: trailing ? null : plot.left - yTickMargin,
+      left: trailing ? plot.right + yTickMargin : null,
+      style: labelStyle,
+      scaler: textScaler,
+    );
     aeroChartPaintXLabels(
       canvas,
       size,
@@ -537,6 +600,7 @@ class _LineChartPainter extends CustomPainter {
       minGap: xMinTickGap,
       style: labelStyle,
       scaler: textScaler,
+      align: xLabelAlign,
     );
   }
 

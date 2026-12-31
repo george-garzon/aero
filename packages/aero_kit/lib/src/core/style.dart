@@ -313,7 +313,8 @@ class AeroStyle {
   /// Animate changes of background, border, radius and padding (`transition`).
   final bool? animate;
 
-  /// Render the box as frosted glass (`glass`, `glass-thin`, `glass-thick`).
+  /// Render the box as frosted glass (`glass`, `glass-clear`, `glass-thin`,
+  /// `glass-thick`).
   /// A `bg-*` color tints the glass; borders and shadows come from the glass.
   final AeroGlassMaterial? glass;
 
@@ -573,7 +574,7 @@ const List<String> aeroUtilityExamples = [
   'rounded', 'rounded-none', 'rounded-sm', 'rounded-md', 'rounded-lg', 'rounded-xl',
   'rounded-2xl', 'rounded-3xl', 'rounded-full', 'rounded-[12]',
   'shadow', 'shadow-sm', 'shadow-md', 'shadow-lg', 'shadow-none',
-  'opacity-50', 'overflow-hidden', 'transition', 'glass', 'glass-thin', 'glass-thick',
+  'opacity-50', 'overflow-hidden', 'transition', 'glass', 'glass-clear', 'glass-thin', 'glass-thick',
   'text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl', 'text-3xl',
   'text-4xl', 'text-5xl', 'text-left', 'text-center', 'text-right',
   'font-regular', 'font-medium', 'font-semibold', 'font-bold', 'font-black', 'font-display',
@@ -761,6 +762,8 @@ class _Parser {
         return const AeroStyle(animate: true);
       case 'glass':
         return const AeroStyle(glass: AeroGlassMaterial.regular);
+      case 'glass-clear':
+        return const AeroStyle(glass: AeroGlassMaterial.clear);
       case 'glass-thin':
         return const AeroStyle(glass: AeroGlassMaterial.thin);
       case 'glass-thick':

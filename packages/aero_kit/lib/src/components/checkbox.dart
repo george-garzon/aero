@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/glass.dart';
 import '../core/motion.dart';
 import '../core/primitives.dart';
 import '../core/style.dart';
@@ -85,6 +86,9 @@ class AeroCheckbox extends StatefulWidget {
 
   static const double boxSize = 22;
 
+  /// How far the lens reaches past the box on each side while held.
+  static const double _lensReach = 8;
+
   @override
   State<AeroCheckbox> createState() => _AeroCheckboxState();
 }
@@ -95,7 +99,7 @@ class _AeroCheckboxState extends State<AeroCheckbox> with TickerProviderStateMix
   // 0 draws a check, 1 a dash: the check's three points slide onto a line.
   late final AnimationController _mixed = AnimationController.unbounded(vsync: this, value: widget.value == null ? 1 : 0);
 
-  // 0 at rest, 1 while a finger is on it: the box rises under a glass cap.
+  // 0 at rest, 1 while a finger is on it: the box rises under a glass lens.
   late final AnimationController _hold = AnimationController.unbounded(vsync: this, value: 0);
 
   bool get _enabled => widget.onChanged != null;
@@ -166,26 +170,27 @@ class _AeroCheckboxState extends State<AeroCheckbox> with TickerProviderStateMix
           ),
         );
         if (h <= 0.01) return cap;
-        // A glass cap: rim light and sheen over a slightly raised box. No
-        // backdrop blur, so the check stays legible under the finger.
-        const white = Color(0xFFFFFFFF);
-        return Transform.scale(
-          scale: 1 + 0.18 * h,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(theme.radii.sm),
-              border: Border.all(color: white.withValues(alpha: (0.75 * h).clamp(0.0, 1.0)), width: 1),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.6],
-                colors: [white.withValues(alpha: (0.45 * h).clamp(0.0, 1.0)), white.withValues(alpha: 0)],
+        // A clear lens larger than the box: the box bends where its corners
+        // reach the rim, and the check in the middle stays sharp.
+        return Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Transform.scale(scale: 1 + 0.18 * h, child: cap),
+            Positioned.fill(
+              left: -AeroCheckbox._lensReach,
+              top: -AeroCheckbox._lensReach,
+              right: -AeroCheckbox._lensReach,
+              bottom: -AeroCheckbox._lensReach,
+              child: Transform.scale(
+                scale: 0.6 + 0.4 * h,
+                child: AeroGlass(
+                  material: AeroGlassMaterial.clear,
+                  borderRadius: BorderRadius.circular(theme.radii.sm + AeroCheckbox._lensReach),
+                ),
               ),
-              boxShadow: [BoxShadow(color: c.foreground.withValues(alpha: 0.18 * h), blurRadius: 8 * h, offset: Offset(0, 2 * h))],
             ),
-            child: cap,
-          ),
+          ],
         );
       },
     );

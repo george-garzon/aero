@@ -427,7 +427,8 @@ class AeroPageDots extends StatefulWidget {
   final bool glass;
   final AeroColor activeColor;
 
-  /// Inactive dots. Defaults to the muted color at reduced opacity.
+  /// Inactive dots. Defaults to the muted color at reduced opacity, or
+  /// a faint foreground on glass.
   final AeroColor? color;
   final double dotSize;
 
@@ -504,7 +505,7 @@ class _AeroPageDotsState extends State<AeroPageDots> with SingleTickerProviderSt
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final s = resolveAeroStyle(context, className: widget.className, style: widget.style);
     final active = widget.activeColor.resolve(c);
-    final inactive = widget.color?.resolve(c) ?? c.muted.withValues(alpha: 0.4);
+    final inactive = widget.color?.resolve(c) ?? (widget.glass ? c.foreground.withValues(alpha: 0.35) : c.muted.withValues(alpha: 0.4));
     final interactive = widget.onChanged != null && widget.count > 1;
     final hitH = theme.minTouchTarget;
     final padX = widget.glass ? 10.0 : 8.0;

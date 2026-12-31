@@ -108,6 +108,27 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('older toasts are blank slivers of the front one’s size', (tester) async {
+      var n = 0;
+      await tester.pumpWidget(launcher((context) => showAeroToast(
+            context,
+            'Toast ${++n}',
+            description: n == 2 ? null : 'A second line',
+            duration: const Duration(minutes: 1),
+          )));
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+      }
+      final glass = find.byType(AeroGlass);
+      final back = tester.getRect(glass.first), front = tester.getRect(glass.last);
+      expect(back.width, lessThan(front.width));
+      expect(back.bottom - front.bottom, closeTo(9, 0.5));
+      final shown = tester.widget<Opacity>(find.ancestor(of: find.text('Toast 1'), matching: find.byType(Opacity)).first);
+      expect(shown.opacity, 0);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('holding it pauses the timer', (tester) async {
       await tester.pumpWidget(launcher((context) => showAeroToast(context, 'Hold me', duration: const Duration(seconds: 1))));
       await tester.tap(find.text('Open'));

@@ -324,7 +324,7 @@ class _AeroSwitchState extends State<AeroSwitch> with TickerProviderStateMixin {
           children: [
             if (lens)
               AeroGlass(
-                material: AeroGlassMaterial.thin,
+                material: AeroGlassMaterial.clear,
                 borderRadius: BorderRadius.circular(k),
                 shadow: false,
               ),

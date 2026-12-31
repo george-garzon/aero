@@ -56,6 +56,19 @@ enum AeroChartIndicator { dot, line, dashed }
 
 enum AeroChartLegendPosition { top, bottom }
 
+/// Which side of the plot the value labels sit on. Charts run left to right
+/// in every text direction, so leading is always the left.
+enum AeroChartAxisSide { leading, trailing }
+
+/// Where a category label sits against its tick.
+enum AeroChartLabelAlign {
+  /// Centered under the tick.
+  center,
+
+  /// Starting just after the tick, like the hours of a day.
+  start,
+}
+
 /// One series of a chart: what to read from each row and how to show it.
 class AeroChartSeries<T> {
   const AeroChartSeries({
@@ -65,12 +78,18 @@ class AeroChartSeries<T> {
     this.icon,
     this.fillOpacity,
     this.dashed = false,
+    this.filled = true,
+    this.strokeWidth,
+    this.endDot = false,
+    this.endAtNull = false,
+    this.colorBy,
   });
 
   /// The name in the tooltip, the legend and the semantics.
   final String label;
 
-  /// The value of this series in [row]. `null` counts as zero.
+  /// The value of this series in [row]. `null` counts as zero, except at the
+  /// end of a series with [endAtNull] or [endDot].
   final num? Function(T row) value;
 
   /// Defaults to the theme's chart palette in series order: `chart1`,
@@ -83,7 +102,45 @@ class AeroChartSeries<T> {
   /// Overrides the area chart's `fillOpacity` for this series.
   final double? fillOpacity;
 
-  /// Line chart only: draws this series' line dashed.
+  /// Area and line charts: draws this series' line dashed.
+  final bool dashed;
+
+  /// Area chart only: `false` leaves the area under the line empty, for a
+  /// comparison such as the usual day.
+  final bool filled;
+
+  /// Area and line charts: overrides the chart's `strokeWidth` for this
+  /// series.
+  final double? strokeWidth;
+
+  /// Area and line charts: a solid dot on the last point. Implies
+  /// [endAtNull], so on a day still in progress it marks the current hour.
+  final bool endDot;
+
+  /// Area and line charts: stops the line (and its area) at the last row with
+  /// a value, instead of dropping to zero for the `null`s after it. A `null`
+  /// before that row still counts as zero.
+  final bool endAtNull;
+
+  /// Bar chart only: the color of one bar from its value, e.g. strong at or
+  /// over a goal and pale under it. `null` keeps the series' [color].
+  final AeroColor? Function(num value)? colorBy;
+}
+
+/// A line across the plot at a fixed [value]: a goal, a limit, an average.
+/// The value axis always reaches it.
+class AeroChartReferenceLine {
+  const AeroChartReferenceLine({required this.value, this.label, this.color, this.dashed = false});
+
+  /// Where the line sits, on the value axis. In an expanded stack this is a
+  /// share, 0 to 1.
+  final double value;
+
+  /// Written at the line's start, and read out with the chart's summary.
+  final String? label;
+
+  /// Defaults to the theme's `muted`.
+  final AeroColor? color;
   final bool dashed;
 }
 
@@ -94,7 +151,10 @@ class AeroChartXAxis {
     this.format,
     this.tickMargin = 8,
     this.minTickGap = 5,
-  });
+    this.tickInterval = 1,
+    this.labelAlign = AeroChartLabelAlign.center,
+    this.grid = false,
+  }) : assert(tickInterval > 0, 'tickInterval counts rows: 1 or more.');
 
   final bool visible;
 
@@ -107,6 +167,16 @@ class AeroChartXAxis {
   /// The smallest gap between two labels. Labels that would come closer are
   /// skipped, keeping the last one.
   final double minTickGap;
+
+  /// A tick on every n-th row, from the first: 6 labels an hourly axis at
+  /// midnight, 6, 12 and 18.
+  final int tickInterval;
+
+  /// Area and line charts: how a label sits against its tick.
+  final AeroChartLabelAlign labelAlign;
+
+  /// Area and line charts: faint dashed vertical lines at the ticks.
+  final bool grid;
 }
 
 /// The value axis. Its ticks place the grid even while it is hidden.
@@ -116,6 +186,7 @@ class AeroChartYAxis {
     this.tickCount = 5,
     this.format,
     this.tickMargin = 8,
+    this.side = AeroChartAxisSide.leading,
   });
 
   final bool visible;
@@ -124,6 +195,10 @@ class AeroChartYAxis {
   final int tickCount;
   final String Function(num value)? format;
   final double tickMargin;
+
+  /// The side of the plot the labels sit on. Horizontal bars keep them along
+  /// the bottom.
+  final AeroChartAxisSide side;
 }
 
 /// The card that follows a touch, the pointer or the keyboard.
@@ -203,6 +278,24 @@ double aeroChartFinite(num? v) {
   return d.isFinite ? d : 0;
 }
 
+/// How many of [values] a line draws: all of them, or with [endAtNull] up to
+/// and including the last finite one.
+int aeroChartDrawnCount(List<num?> values, {required bool endAtNull}) {
+  if (!endAtNull) return values.length;
+  return values.lastIndexWhere((v) => v != null && v.isFinite) + 1;
+}
+
+/// The finite values of [lines], for the value axis to include.
+Iterable<double> aeroChartReferenceValues(List<AeroChartReferenceLine> lines) =>
+    lines.map((l) => l.value).where((v) => v.isFinite);
+
+/// [lines] as text for a chart's semantics summary: `. Goal 9,000`. Empty
+/// when there are none.
+String aeroChartReferenceSummary(List<AeroChartReferenceLine> lines, String Function(num value) format) => [
+      for (final l in lines)
+        if (l.value.isFinite) '. ${l.label ?? 'Reference line'} ${format(l.value)}',
+    ].join();
+
 /// The laid-out size of one line of [text].
 Size aeroChartMeasureText(String text, TextStyle style, TextScaler scaler) {
   final p = aeroChartTextPainter(text, style, scaler);
@@ -237,24 +330,133 @@ void aeroChartPaintGrid(Canvas canvas, Rect plot, List<double> ys, Color color) 
   }
 }
 
-/// Paints value labels right-aligned to [right], centered on their `y`.
+/// Paints faint dashed vertical lines down [plot] at each of [xs].
+void aeroChartPaintVerticalGrid(Canvas canvas, Rect plot, List<double> xs, Color color) {
+  if (xs.isEmpty) return;
+  final lines = Path();
+  for (final x in xs) {
+    lines
+      ..moveTo(x, plot.top)
+      ..lineTo(x, plot.bottom);
+  }
+  canvas.drawPath(
+    aeroChartDashPath(lines, dash: 2, gap: 2),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..color = color
+      ..strokeWidth = 1,
+  );
+}
+
+/// An [AeroChartReferenceLine] ready to paint.
+class AeroChartReferenceMark {
+  const AeroChartReferenceMark({required this.at, required this.color, this.label, this.dashed = false});
+
+  /// The line's position in pixels along the value axis.
+  final double at;
+  final Color color;
+  final String? label;
+  final bool dashed;
+
+  /// Places [lines] with [position], dropping any outside [min]–[max].
+  static List<AeroChartReferenceMark> resolve(
+    List<AeroChartReferenceLine> lines, {
+    required AeroColors colors,
+    required double min,
+    required double max,
+    required double Function(double value) position,
+  }) =>
+      [
+        for (final l in lines)
+          if (l.value >= min && l.value <= max)
+            AeroChartReferenceMark(
+              at: position(l.value),
+              color: (l.color ?? AeroColor.muted).resolve(colors),
+              label: l.label,
+              dashed: l.dashed,
+            ),
+      ];
+}
+
+/// Paints reference lines across [plot]: horizontal, or vertical when the
+/// value axis runs along the bottom ([vertical] false).
+void aeroChartPaintReferenceLines(
+  Canvas canvas,
+  Rect plot,
+  List<AeroChartReferenceMark> marks, {
+  bool vertical = true,
+}) {
+  for (final m in marks) {
+    var line = Path()
+      ..moveTo(vertical ? plot.left : m.at, vertical ? m.at : plot.top)
+      ..lineTo(vertical ? plot.right : m.at, vertical ? m.at : plot.bottom);
+    if (m.dashed) line = aeroChartDashPath(line, dash: 4, gap: 3);
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = m.color
+        ..strokeWidth = 1,
+    );
+  }
+}
+
+/// Paints the labels of [marks] at each line's start: just above the line,
+/// or below it when there is no room. With [vertical] false, beside the top
+/// of the line. [backdrop] is painted behind the text to keep it readable
+/// over bars.
+void aeroChartPaintReferenceLabels(
+  Canvas canvas,
+  Rect plot,
+  List<AeroChartReferenceMark> marks, {
+  required TextStyle style,
+  required TextScaler scaler,
+  bool vertical = true,
+  Color? backdrop,
+}) {
+  for (final m in marks) {
+    final text = m.label;
+    if (text == null || text.isEmpty) continue;
+    final p = aeroChartTextPainter(text, style, scaler);
+    final Offset at;
+    if (vertical) {
+      final above = m.at - p.height - 1;
+      at = Offset(plot.left, above >= 0 ? above : m.at + 1);
+    } else {
+      final after = m.at + 4;
+      at = Offset(after + p.width <= plot.right ? after : math.max(0, m.at - 4 - p.width), plot.top);
+    }
+    if (backdrop != null) {
+      final box = Rect.fromLTRB(at.dx - 3, at.dy, at.dx + p.width + 3, at.dy + p.height);
+      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(4)), Paint()..color = backdrop);
+    }
+    p.paint(canvas, at);
+    p.dispose();
+  }
+}
+
+/// Paints value labels centered on their `y`: right-aligned to [right], or
+/// starting at [left].
 void aeroChartPaintYLabels(
   Canvas canvas,
   List<(double, String)> labels, {
-  required double right,
+  double? right,
+  double? left,
   required TextStyle style,
   required TextScaler scaler,
 }) {
+  assert((right == null) != (left == null), 'Give either right or left.');
   for (final (y, text) in labels) {
     final p = aeroChartTextPainter(text, style, scaler);
-    p.paint(canvas, Offset(right - p.width, y - p.height / 2));
+    p.paint(canvas, Offset(left ?? right! - p.width, y - p.height / 2));
     p.dispose();
   }
 }
 
 /// Paints labels centered on their `x`, with their tops at [top]. Keeps the
 /// last label, then walks back keeping every label that leaves at least
-/// [minGap] to the one after it.
+/// [minGap] to the one after it. [align] can start labels at their `x`
+/// instead.
 void aeroChartPaintXLabels(
   Canvas canvas,
   Size size,
@@ -263,12 +465,13 @@ void aeroChartPaintXLabels(
   required double minGap,
   required TextStyle style,
   required TextScaler scaler,
+  AeroChartLabelAlign align = AeroChartLabelAlign.center,
 }) {
   var nextStart = double.infinity;
   for (var i = labels.length - 1; i >= 0; i--) {
     final (x, text) = labels[i];
     final p = aeroChartTextPainter(text, style, scaler);
-    var left = x - p.width / 2;
+    var left = align == AeroChartLabelAlign.start ? x + 4 : x - p.width / 2;
     if (i == labels.length - 1) left = math.min(left, size.width - p.width);
     if (left >= 0 && left + p.width + minGap <= nextStart) {
       p.paint(canvas, Offset(left, top));

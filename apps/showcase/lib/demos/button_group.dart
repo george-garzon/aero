@@ -16,7 +16,6 @@ class _ButtonGroupDemoState extends State<ButtonGroupDemo> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AeroTheme.of(context).colors;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
       child: AeroBox(
@@ -71,11 +70,11 @@ class _ButtonGroupDemoState extends State<ButtonGroupDemo> {
               AeroButton('Edit', size: AeroButtonSize.xs, variant: AeroButtonVariant.secondary, onPressed: () {}),
             ],
           ),
-          // Tinted glass over a photo-like backdrop.
+          // Tinted glass over a photo.
           DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(colors: [colors.success, colors.accent, colors.warning]),
+              image: const DecorationImage(image: AssetImage('assets/photos/coast.webp'), fit: BoxFit.cover),
             ),
             child: Padding(
               padding: const EdgeInsets.all(24),

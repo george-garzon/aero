@@ -41,6 +41,10 @@
         {
           "source": "packages/aero_kit/lib/src/core/glass.dart",
           "target": "core/glass.dart"
+        },
+        {
+          "source": "packages/aero_kit/lib/src/core/aero_glass.frag",
+          "target": "core/aero_glass.frag"
         }
       ],
       "dependencies": [],
@@ -86,7 +90,8 @@
       ],
       "examples": [
         "button-variants",
-        "button-states"
+        "button-states",
+        "glass-surfaces"
       ],
       "docs": "/docs/components/button"
     },
@@ -117,7 +122,8 @@
         "linux"
       ],
       "examples": [
-        "card-basic"
+        "card-basic",
+        "glass-surfaces"
       ],
       "docs": "/docs/components/card"
     },
@@ -212,7 +218,8 @@
         "linux"
       ],
       "examples": [
-        "badge-variants"
+        "badge-variants",
+        "glass-surfaces"
       ],
       "docs": "/docs/components/badge"
     },
@@ -243,7 +250,8 @@
         "linux"
       ],
       "examples": [
-        "switch-settings"
+        "switch-settings",
+        "switch-glass"
       ],
       "docs": "/docs/components/switch"
     },
@@ -274,7 +282,8 @@
         "linux"
       ],
       "examples": [
-        "checkbox-extras"
+        "checkbox-extras",
+        "checkbox-glass"
       ],
       "docs": "/docs/components/checkbox"
     },
@@ -305,7 +314,8 @@
         "linux"
       ],
       "examples": [
-        "input-form"
+        "input-form",
+        "glass-surfaces"
       ],
       "docs": "/docs/components/input"
     },
@@ -407,7 +417,7 @@
       "id": "nav-bar",
       "type": "component",
       "title": "Navigation bar",
-      "description": "Bottom navigation between top-level destinations, floating on glass or docked.",
+      "description": "Bottom navigation between top-level destinations, floating on glass or docked, with an optional centre or detached trailing action.",
       "category": "navigation",
       "version": "0.1.0",
       "status": "experimental",
@@ -419,7 +429,8 @@
       ],
       "dependencies": [],
       "registryDependencies": [
-        "core"
+        "core",
+        "badge"
       ],
       "platforms": [
         "ios",
@@ -430,7 +441,8 @@
         "linux"
       ],
       "examples": [
-        "nav-bar-floating"
+        "nav-bar-floating",
+        "nav-bar-detached"
       ],
       "docs": "/docs/components/nav-bar"
     },
@@ -471,7 +483,8 @@
         "area-chart-stacked-expanded",
         "area-chart-icons",
         "area-chart-gradient",
-        "area-chart-axes"
+        "area-chart-axes",
+        "area-chart-pace"
       ],
       "docs": "/docs/components/area-chart"
     },
@@ -502,7 +515,8 @@
         "linux"
       ],
       "examples": [
-        "slider-filters"
+        "slider-filters",
+        "slider-glass"
       ],
       "docs": "/docs/components/slider"
     },
@@ -564,7 +578,8 @@
         "linux"
       ],
       "examples": [
-        "stepper-passengers"
+        "stepper-passengers",
+        "stepper-glass"
       ],
       "docs": "/docs/components/stepper"
     },
@@ -595,7 +610,8 @@
         "linux"
       ],
       "examples": [
-        "toggle-group-views"
+        "toggle-group-views",
+        "toggle-group-glass"
       ],
       "docs": "/docs/components/toggle-group"
     },
@@ -628,7 +644,8 @@
         "linux"
       ],
       "examples": [
-        "select-country"
+        "select-country",
+        "select-glass"
       ],
       "docs": "/docs/components/select"
     },
@@ -690,7 +707,8 @@
         "linux"
       ],
       "examples": [
-        "chips-filters"
+        "chips-filters",
+        "chips-glass"
       ],
       "docs": "/docs/components/chips"
     },
@@ -1320,7 +1338,8 @@
       ],
       "examples": [
         "bar-chart-interactive",
-        "bar-chart-horizontal"
+        "bar-chart-horizontal",
+        "bar-chart-goal"
       ],
       "docs": "/docs/components/bar-chart"
     },
@@ -1455,7 +1474,7 @@
       "id": "stat",
       "type": "component",
       "title": "Stat",
-      "description": "A key number that counts up, with a label, an icon, a colored delta badge and a sparkline, as a card, glass, plain or compact row.",
+      "description": "A key number that counts up, with a unit, a goal bar, a colored delta badge and a sparkline, as a card, glass, plain or compact row, plus a row of small figures.",
       "category": "data-display",
       "version": "0.1.0",
       "status": "experimental",
@@ -1469,7 +1488,8 @@
       "registryDependencies": [
         "core",
         "card",
-        "sparkline"
+        "sparkline",
+        "progress"
       ],
       "platforms": [
         "ios",
@@ -1480,7 +1500,9 @@
         "linux"
       ],
       "examples": [
-        "stat-tiles"
+        "stat-tiles",
+        "stat-goal",
+        "stat-glass"
       ],
       "docs": "/docs/components/stat"
     },
@@ -1514,6 +1536,255 @@
         "timeline-flight"
       ],
       "docs": "/docs/components/timeline"
+    },
+    {
+      "id": "icon-tile",
+      "type": "component",
+      "title": "Icon Tile",
+      "description": "A rounded square with a pale tint and a stronger icon of the same hue, in eight theme-derived hues and three sizes.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/icon_tile.dart",
+          "target": "components/icon_tile.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "icon-tile-hues"
+      ],
+      "docs": "/docs/components/icon-tile"
+    },
+    {
+      "id": "section-header",
+      "type": "component",
+      "title": "Section Header",
+      "description": "Names the card or list below it, with an optional detail and a small pill action.",
+      "category": "layout",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/section_header.dart",
+          "target": "components/section_header.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "section-header-variants"
+      ],
+      "docs": "/docs/components/section-header"
+    },
+    {
+      "id": "activity-grid",
+      "type": "component",
+      "title": "Activity Grid",
+      "description": "A heatmap of days, one square per day and one column per week, that you can tap or scrub.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/activity_grid.dart",
+          "target": "components/activity_grid.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "activity-grid-habit"
+      ],
+      "docs": "/docs/components/activity-grid"
+    },
+    {
+      "id": "week-strip",
+      "type": "component",
+      "title": "Week Strip",
+      "description": "A swipeable week of days with a springing selection circle and dots under days that have entries.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/week_strip.dart",
+          "target": "components/week_strip.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "week-strip-journal"
+      ],
+      "docs": "/docs/components/week-strip"
+    },
+    {
+      "id": "day-dots",
+      "type": "component",
+      "title": "Day Dots",
+      "description": "A row of small dots, one per day, with a check on the days that are done.",
+      "category": "data-display",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/day_dots.dart",
+          "target": "components/day_dots.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "day-dots-streak"
+      ],
+      "docs": "/docs/components/day-dots"
+    },
+    {
+      "id": "entry-table",
+      "type": "component",
+      "title": "Entry Table",
+      "description": "Rows of editable numbers with last time’s values beside them and a check to mark each row done.",
+      "category": "forms",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/entry_table.dart",
+          "target": "components/entry_table.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "entry-table-sets"
+      ],
+      "docs": "/docs/components/entry-table"
+    },
+    {
+      "id": "session-bar",
+      "type": "component",
+      "title": "Session Bar",
+      "description": "A slim floating capsule for a session in progress, with its elapsed time, pause and discard.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/session_bar.dart",
+          "target": "components/session_bar.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "session-bar-timer"
+      ],
+      "docs": "/docs/components/session-bar"
+    },
+    {
+      "id": "toolbar",
+      "type": "component",
+      "title": "Toolbar",
+      "description": "A floating glass bar of actions for the current screen, with toggles, tones and tooltips.",
+      "category": "navigation",
+      "version": "0.1.0",
+      "status": "experimental",
+      "files": [
+        {
+          "source": "packages/aero_kit/lib/src/components/toolbar.dart",
+          "target": "components/toolbar.dart"
+        }
+      ],
+      "dependencies": [],
+      "registryDependencies": [
+        "core",
+        "tooltip"
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "web",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "examples": [
+        "toolbar-session"
+      ],
+      "docs": "/docs/components/toolbar"
     }
   ]
 }

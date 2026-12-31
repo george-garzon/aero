@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/glass.dart';
 import '../core/motion.dart';
 import '../core/primitives.dart';
 import '../core/style.dart';
@@ -206,7 +207,7 @@ class AeroButton extends StatelessWidget {
     final enabled = onPressed != null && !loading;
     final radius = theme.platform == TargetPlatform.android ? AeroRadius.full : AeroRadius.lg;
 
-    return AeroPressable(
+    final button = AeroPressable(
       onPressed: enabled ? onPressed : null,
       haptic: haptic,
       scale: grouped ? 1 : _pressScale(variant),
@@ -271,8 +272,13 @@ class AeroButton extends StatelessWidget {
         ),
       ),
     );
+    return _touchable(variant, grouped, onPressed, button);
   }
 }
+
+/// Glass buttons give under the finger; see [AeroGlassTouch].
+Widget _touchable(AeroButtonVariant variant, bool grouped, VoidCallback? onPressed, Widget button) =>
+    variant == AeroButtonVariant.glass && !grouped ? AeroGlassTouch(enabled: onPressed != null, child: button) : button;
 
 /// Outside a group a button centers in its hit area; inside one it fills its
 /// segment, so its fill reaches the dividers.
@@ -327,7 +333,7 @@ class AeroIconButton extends StatelessWidget {
     final enabled = onPressed != null && !loading;
     final hit = math.max(size.height, theme.minTouchTarget);
     final visual = grouped ? hit : size.height;
-    return AeroPressable(
+    final button = AeroPressable(
       onPressed: enabled ? onPressed : null,
       haptic: haptic,
       scale: grouped ? 1 : _pressScale(variant),
@@ -372,6 +378,7 @@ class AeroIconButton extends StatelessWidget {
         ),
       ),
     );
+    return _touchable(variant, grouped, onPressed, button);
   }
 }
 

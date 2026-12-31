@@ -2,6 +2,7 @@ import demosJson from '@/generated/demos.json'
 import registryJson from '@/generated/registry.json'
 
 import { COMPONENTS, SCREENS } from './components'
+import { glassBlocks, glassEntry } from './glass'
 import { GUIDES, REPO_URL, RESOURCES, START } from './guides'
 import type { Block, Group, Page } from './types'
 
@@ -28,7 +29,8 @@ export type RegistryItem = {
   docs?: string
 }
 export type Registry = { name: string; version: string; homepage: string; license: string; items: RegistryItem[] }
-export type Demo = { id: string; file: string; source: string }
+/** `phone`: a full screen rather than a component, so its preview opens in an iPhone. */
+export type Demo = { id: string; file: string; source: string; phone: boolean }
 
 export const REGISTRY = registryJson as Registry
 export const DEMOS = demosJson as Record<string, Demo>
@@ -52,11 +54,19 @@ export const GROUPS: { id: Group; title: string }[] = [
   { id: 'resources', title: 'Tooling' },
 ]
 
-export const PAGES: Page[] = [...START, ...GUIDES, ...COMPONENTS, ...SCREENS, ...RESOURCES]
+const withGlass = (p: Page): Page => ({ ...p, blocks: [...glassBlocks(p.path), ...p.blocks] })
+
+export const PAGES: Page[] = [...START, ...GUIDES, ...COMPONENTS.map(withGlass), ...SCREENS, ...RESOURCES]
 export const pageByPath = (path: string) => PAGES.find((p) => p.path === path)
 
 /** The shipped components, from the registry, in docs order. */
 export const CATALOG = COMPONENTS.filter((p) => p.registry)
+
+/** The ones that draw on glass, with their pictures. */
+export const GLASS = CATALOG.flatMap((p) => {
+  const glass = glassEntry(p.path)
+  return glass ? [{ page: p, glass }] : []
+})
 
 export type Release = { version: string; date: string; title: string; items: { kind: 'new' | 'improved' | 'fixed'; text: string }[] }
 export const RELEASES: Release[] = [
@@ -108,6 +118,8 @@ function blockMarkdown(b: Block): string {
       return b.items.map((i, n) => `${b.ordered ? `${n + 1}.` : '-'} ${strip(i)}`).join('\n')
     case 'note':
       return `> ${strip(b.text)}`
+    case 'image':
+      return `![${b.alt}](${b.src})${b.caption ? `\n\n${strip(b.caption)}` : ''}`
     case 'code':
       return '```' + b.lang + '\n' + b.code + '\n```'
     case 'demo': {
@@ -130,6 +142,8 @@ function blockMarkdown(b: Block): string {
       return `| ${b.head.join(' | ')} |\n| ${b.head.map(() => '---').join(' | ')} |\n${b.rows.map((r) => `| ${r.join(' | ')} |`).join('\n')}`
     case 'components':
       return CATALOG.map((p) => `- [${p.title}](${p.path}): ${p.description}`).join('\n')
+    case 'glass':
+      return GLASS.map(({ page, glass }) => `- [${page.title}](${page.path}): ${strip(glass.text)}`).join('\n')
     case 'related':
       return `Related: ${b.slugs.map((s) => `[${pageByPath(s)?.title ?? s}](${s})`).join(', ')}`
   }

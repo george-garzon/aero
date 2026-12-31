@@ -6,7 +6,7 @@ Status legend: **shipped** (in this repo, tested) · **experimental** (shipped, 
 
 - [x] Inspect toolchain and reference docs; ADRs 0001–0004
 - [x] Dart pub workspace: `packages/aero_kit`, `packages/aero_cli`, `apps/showcase`
-- [x] Semantic tokens; Minimal and Native presets (iOS and Android flavours); animated theme scope; `AeroApp`
+- [x] Semantic tokens; Minimal, Native (iOS and Android flavours) and Logbook presets; animated theme scope; `AeroApp`
 - [x] Style engine: typed `AeroStyle`, class-string parser, variants, diagnostics, cache
 - [x] `AeroBox`, `AeroText`, `AeroSpinner`
 - [x] Motion: `AeroPressable`, `AeroAnimateIn`, `AeroAnimatedNumber`, `.pressable()`, `.animateIn()`, opt-in haptics, reduced motion
@@ -22,7 +22,8 @@ Status legend: **shipped** (in this repo, tested) · **experimental** (shipped, 
 
 - [x] Badge, Input/Search, Switch, Checkbox, Navigation bar, Dialog, Toast, Skeleton (experimental)
 - [x] Glass material: `AeroGlass`, utilities, variants, quality tiers, shared backdrops (experimental)
-- [ ] Glass refraction / lensing with a fragment shader (needs shader-asset support in the registry)
+- [x] Liquid glass: refracting rim, merging surfaces, touch response, navigation bar lens; shader files in the registry (experimental, Impeller and Flutter web)
+- [ ] Glass: button-to-menu morphing and cutouts
 - [ ] Glass: profile on physical iOS and Android devices and publish frame times
 - [ ] Remaining component families: Collapsible header, Context menu/Popover, Expandable card, Stat tile, Map sheet pattern
 - [ ] Presets: Travel, Fitness, Luxury

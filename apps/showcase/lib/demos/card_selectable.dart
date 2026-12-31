@@ -1,5 +1,4 @@
 import 'package:aero_kit/aero_kit.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
 /// Fare cards picked from a set, and a card with a full-bleed header.
@@ -20,7 +19,6 @@ class _CardSelectableDemoState extends State<CardSelectableDemo> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AeroTheme.of(context).colors;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
       child: AeroBox(
@@ -51,28 +49,16 @@ class _CardSelectableDemoState extends State<CardSelectableDemo> {
           AeroCard.media(
             mediaExtent: 96,
             onPressed: () {},
-            semanticLabel: 'Kyoto in autumn, 12 days to go',
-            // Stands in for a photo.
-            media: DecoratedBox(
+            semanticLabel: 'Moraine Lake in autumn, 12 days to go',
+            media: const DecoratedBox(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [colors.warning, colors.destructive],
-                ),
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.bottomStart,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Icon(Icons.temple_buddhist_outlined, color: colors.onDestructive, size: 28),
-                ),
+                image: DecorationImage(image: AssetImage('assets/photos/moraine-lake.webp'), fit: BoxFit.cover),
               ),
             ),
             child: const AeroBox(
               className: 'gap-0.5',
               children: [
-                AeroText('Kyoto in autumn', className: 'font-semibold'),
+                AeroText('Moraine Lake in autumn', className: 'font-semibold'),
                 AeroText('12 days to go', className: 'text-sm text-muted'),
               ],
             ),

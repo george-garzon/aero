@@ -590,8 +590,11 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
           className: route.className,
           style: route.style,
         );
-        final top = BorderRadius.vertical(top: Radius.circular(s.radius?.resolve(theme.radii) ?? radius.x));
         final glass = s.glass;
+        final corner = Radius.circular(resolveAeroStyle(context, className: route.className, style: route.style).radius?.resolve(theme.radii) ?? (glass != null ? 34 : radius.x));
+        // A glass sheet floats just off the edges of the screen, all four corners
+        // round; a solid one stands on the bottom.
+        final top = glass != null ? BorderRadius.all(corner) : BorderRadius.vertical(top: corner);
         // On glass, a `bg-*` from className or style tints it; the default
         // surface fill does not.
         final userBg = resolveAeroStyle(context, className: route.className, style: route.style).background;
@@ -605,6 +608,7 @@ class _AeroSheetState<T> extends State<_AeroSheet<T>>
                   borderRadius: top,
                   boxShadow: theme.shadow(AeroElevation.lg),
                 ),
+          padding: glass != null ? const EdgeInsets.fromLTRB(_float, 0, _float, _float) : null,
           clipBehavior: glass != null ? Clip.none : Clip.antiAlias,
           child: glass != null
               ? AeroGlass(
@@ -731,5 +735,8 @@ class _SheetLayout extends SingleChildLayoutDelegate {
       old.fullHeight != fullHeight ||
       old.lowestOffset != lowestOffset;
 }
+
+/// The gap between a glass sheet and the edges of the screen.
+const double _float = 8;
 
 Color _lighter(Color scrim) => scrim.withValues(alpha: scrim.a * 0.5);

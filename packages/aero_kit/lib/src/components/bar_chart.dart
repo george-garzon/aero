@@ -50,6 +50,7 @@ class AeroBarChart<T> extends StatefulWidget {
     this.xAxis = const AeroChartXAxis(),
     this.yAxis = const AeroChartYAxis(visible: false),
     this.grid = true,
+    this.referenceLines = const [],
     this.tooltip = const AeroChartTooltip(),
     this.legend,
     this.selected,
@@ -97,6 +98,9 @@ class AeroBarChart<T> extends StatefulWidget {
 
   /// Lines across the plot at the value axis' ticks.
   final bool grid;
+
+  /// Lines across the plot at fixed values, such as a goal.
+  final List<AeroChartReferenceLine> referenceLines;
 
   /// `null` turns the tooltip off.
   final AeroChartTooltip? tooltip;
@@ -260,9 +264,10 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
   String get _summary {
     if (_n == 0) return 'No data';
     final names = widget.series.map((s) => s.label).join(', ');
+    final references = aeroChartReferenceSummary(widget.referenceLines, _value);
     return _n == 1
-        ? '1 bar, ${_model.labels.first}. $names'
-        : '$_n bars, ${_model.labels.first} to ${_model.labels.last}. $names';
+        ? '1 bar, ${_model.labels.first}. $names$references'
+        : '$_n bars, ${_model.labels.first} to ${_model.labels.last}. $names$references';
   }
 
   String _tickText(double v) => (widget.yAxis.format ?? aeroChartFormatNumber)(v);
@@ -296,15 +301,22 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
       double widest(List<String> labels) =>
           labels.fold<double>(0, (m, l) => math.max(m, aeroChartMeasureText(l, labelStyle, scaler).width));
 
+      // With a trailing axis, the value labels of columns move to the right.
+      final trailing = vertical && widget.yAxis.side == AeroChartAxisSide.trailing;
+
       // The left gutter holds the value labels for columns and the category
       // labels for horizontal bars; the bottom gutter holds the other axis.
       final double leftW;
+      final double rightW;
       final double bottomH;
       if (vertical) {
-        leftW = widget.yAxis.visible ? widest(tickLabels) + widget.yAxis.tickMargin : 0;
+        final axisW = widget.yAxis.visible ? widest(tickLabels) + widget.yAxis.tickMargin : 0.0;
+        leftW = trailing ? 0 : axisW;
+        rightW = trailing ? axisW : 0;
         bottomH = widget.xAxis.visible ? widget.xAxis.tickMargin + lineH : 0;
       } else {
         leftW = widget.xAxis.visible ? math.min(widest(catLabels), w * 0.4) + widget.xAxis.tickMargin : 0;
+        rightW = 0;
         bottomH = widget.yAxis.visible ? widget.yAxis.tickMargin + lineH : 0;
       }
       final top = math.max(widget.padding.top, vertical && widget.yAxis.visible ? lineH / 2 : 0.0);
@@ -315,7 +327,7 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
       final plot = Rect.fromLTRB(
         widget.padding.left + leftW,
         top,
-        math.max(widget.padding.left + leftW + 1, w - rightPad),
+        math.max(widget.padding.left + leftW + 1, w - rightPad - rightW),
         math.max(top + 1, h - widget.padding.bottom - bottomH),
       );
       _plot = plot;
@@ -328,6 +340,16 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
       Rect band(int i) => vertical
           ? Rect.fromLTWH(bandStart(i), plot.top, bandLen, plot.height)
           : Rect.fromLTWH(plot.left, bandStart(i), plot.width, bandLen);
+
+      final references = AeroChartReferenceMark.resolve(
+        widget.referenceLines,
+        colors: c,
+        min: _model.min,
+        max: _model.max,
+        position: tickPx,
+      );
+      Color barColor(int s, int i) =>
+          widget.series[s].colorBy?.call(_model.raw[s][i])?.resolve(c) ?? colors[s];
 
       final m = widget.series.length;
       final stacked = widget.stack != AeroChartStack.none;
@@ -365,7 +387,8 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
                   (false, false) => RRect.fromRectAndCorners(rect, topLeft: r, bottomLeft: r),
                 };
                 final strength = _strength(i, widget.selected);
-                bars.add(_Bar(rrect, colors[s].withValues(alpha: colors[s].a * strength)));
+                final color = barColor(s, i);
+                bars.add(_Bar(rrect, color.withValues(alpha: color.a * strength)));
               }
             }
 
@@ -403,8 +426,14 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
                           ? [for (var i = 0; i < ticksPx.length; i++) (ticksPx[i], tickLabels[i])]
                           : const [],
                       valueTickMargin: widget.yAxis.tickMargin,
+                      valueLabelsTrailing: trailing,
+                      references: references,
+                      referenceBackdrop: c.surface.withValues(alpha: c.surface.a * 0.85),
                       categoryLabels: widget.xAxis.visible
-                          ? [for (var i = 0; i < _n; i++) (bandStart(i) + bandLen / 2, catLabels[i])]
+                          ? [
+                              for (var i = 0; i < _n; i += widget.xAxis.tickInterval)
+                                (bandStart(i) + bandLen / 2, catLabels[i]),
+                            ]
                           : const [],
                       categoryTickMargin: widget.xAxis.tickMargin,
                       minTickGap: widget.xAxis.minTickGap,
@@ -422,7 +451,7 @@ class _AeroBarChartState<T> extends State<AeroBarChart<T>> with TickerProviderSt
                       rows: [
                         for (var s = 0; s < widget.series.length; s++)
                           AeroChartTooltipRow(
-                            color: colors[s],
+                            color: barColor(s, active),
                             label: widget.series[s].label,
                             value: _value(_model.raw[s][active]),
                             icon: widget.series[s].icon,
@@ -523,6 +552,10 @@ class _BarModel {
         hi = math.max(hi, math.max(a, b));
       }
     }
+    for (final v in aeroChartReferenceValues(w.referenceLines)) {
+      lo = math.min(lo, v);
+      hi = math.max(hi, v);
+    }
     final List<double> ticks;
     if (w.stack == AeroChartStack.expand && lo >= 0) {
       final count = math.max(2, w.yAxis.tickCount);
@@ -601,6 +634,9 @@ class _BarChartPainter extends CustomPainter {
     required this.baselineColor,
     required this.valueLabels,
     required this.valueTickMargin,
+    required this.valueLabelsTrailing,
+    required this.references,
+    required this.referenceBackdrop,
     required this.categoryLabels,
     required this.categoryTickMargin,
     required this.minTickGap,
@@ -623,6 +659,13 @@ class _BarChartPainter extends CustomPainter {
   final Color baselineColor;
   final List<(double, String)> valueLabels;
   final double valueTickMargin;
+
+  /// Columns only: the value labels sit to the right of the plot.
+  final bool valueLabelsTrailing;
+  final List<AeroChartReferenceMark> references;
+
+  /// Behind the reference labels, which can sit over a bar.
+  final Color referenceBackdrop;
   final List<(double, String)> categoryLabels;
   final double categoryTickMargin;
   final double minTickGap;
@@ -659,9 +702,26 @@ class _BarChartPainter extends CustomPainter {
           : canvas.drawLine(Offset(b, plot.top), Offset(b, plot.bottom), p);
     }
 
+    aeroChartPaintReferenceLines(canvas, plot, references, vertical: vertical);
+    aeroChartPaintReferenceLabels(
+      canvas,
+      plot,
+      references,
+      style: labelStyle,
+      scaler: textScaler,
+      vertical: vertical,
+      backdrop: referenceBackdrop,
+    );
+
     if (vertical) {
-      aeroChartPaintYLabels(canvas, valueLabels,
-          right: plot.left - valueTickMargin, style: labelStyle, scaler: textScaler);
+      aeroChartPaintYLabels(
+        canvas,
+        valueLabels,
+        right: valueLabelsTrailing ? null : plot.left - valueTickMargin,
+        left: valueLabelsTrailing ? plot.right + valueTickMargin : null,
+        style: labelStyle,
+        scaler: textScaler,
+      );
       aeroChartPaintXLabels(canvas, size, categoryLabels,
           top: plot.bottom + categoryTickMargin, minGap: minTickGap, style: labelStyle, scaler: textScaler);
     } else {

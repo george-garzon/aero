@@ -36,13 +36,16 @@ class PlannedFile {
 }
 
 class InstallPlan {
-  InstallPlan({required this.items, required this.files, required this.missingPackages});
+  InstallPlan({required this.items, required this.files, required this.missingPackages, this.missingShaders = const []});
 
   final List<RegistryItem> items;
   final List<PlannedFile> files;
 
   /// Pub packages the items import that the project's pubspec lacks.
   final List<String> missingPackages;
+
+  /// Shader files that the project's pubspec does not list yet.
+  final List<String> missingShaders;
 
   List<PlannedFile> get conflicts => files.where((f) => f.isConflict).toList();
   bool get hasWrites => files.any((f) => f.action != PlanAction.unchanged);
@@ -88,8 +91,17 @@ InstallPlan planInstall(AeroProject project, Registry registry, List<String> ids
         if (!RegExp('^\\s+${RegExp.escape(d)}:', multiLine: true).hasMatch(pubspec)) d,
   }.toList()
     ..sort();
-  return InstallPlan(items: items, files: files, missingPackages: missing);
+  return InstallPlan(items: items, files: files, missingPackages: missing, missingShaders: undeclaredShaders(pubspec, files.map((f) => f.projectPath)));
 }
+
+/// The `.frag` files among [paths] that [pubspec] does not list. Flutter only
+/// compiles shaders that are listed.
+List<String> undeclaredShaders(String pubspec, Iterable<String> paths) => [
+      for (final path in paths)
+        if (path.endsWith('.frag') &&
+            !RegExp('^\\s*-\\s*[\'"]?${RegExp.escape(path)}[\'"]?\\s*(#.*)?\$', multiLine: true).hasMatch(pubspec))
+          path,
+    ];
 
 /// Writes the plan. Conflicting files are written only with [overwrite].
 /// Records every file in `aero.json` and keeps the barrel file current.
@@ -128,7 +140,7 @@ void _updateBarrel(AeroProject project, InstallPlan plan) {
   final exports = <String>[
     for (final item in project.config.installed.keys.toList()..sort())
       for (final f in project.config.installed[item]!.files.keys.toList()..sort())
-        "export '${p.posix.relative(f, from: project.config.dir)}';",
+        if (f.endsWith('.dart')) "export '${p.posix.relative(f, from: project.config.dir)}';",
   ];
   final missing = exports.where((e) => !text.contains(e)).toList();
   if (missing.isEmpty && file.existsSync()) return;

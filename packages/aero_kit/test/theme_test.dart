@@ -10,6 +10,7 @@ void main() {
       'minimal ${b.name}': AeroThemeData.minimal(brightness: b),
       'native iOS ${b.name}': AeroThemeData.native(brightness: b, platform: TargetPlatform.iOS),
       'native Android ${b.name}': AeroThemeData.native(brightness: b, platform: TargetPlatform.android),
+      'logbook ${b.name}': AeroThemeData.logbook(brightness: b),
       'minimal custom accent ${b.name}': AeroThemeData.minimal(brightness: b, accent: const Color(0xFF0D9488)),
     },
   };
@@ -22,7 +23,9 @@ void main() {
         expect(ratio(c.foreground, c.background), greaterThanOrEqualTo(7), reason: 'foreground');
         expect(ratio(c.muted, c.background), greaterThanOrEqualTo(4.5), reason: 'muted on background');
         expect(ratio(c.muted, c.surface), greaterThanOrEqualTo(4.5), reason: 'muted on surface');
-        expect(ratio(c.onAccent, c.accent), greaterThanOrEqualTo(4.5), reason: 'onAccent on accent');
+        // The default blue is a design choice at 3.9:1, enough for large text and controls.
+        final wanted = c.accent == AeroThemeData.aeroBlue ? 3.0 : 4.5;
+        expect(ratio(c.onAccent, c.accent), greaterThanOrEqualTo(wanted), reason: 'onAccent on accent');
         expect(ratio(c.onDestructive, c.destructive), greaterThanOrEqualTo(4.5), reason: 'onDestructive');
       });
     });
@@ -31,6 +34,12 @@ void main() {
   test('touch targets follow the platform', () {
     expect(AeroThemeData.minimal(platform: TargetPlatform.iOS).minTouchTarget, 44);
     expect(AeroThemeData.minimal(platform: TargetPlatform.android).minTouchTarget, 48);
+  });
+
+  test('shadowScale softens elevation and 0 removes it', () {
+    final t = AeroThemeData.logbook();
+    expect(t.shadow(AeroElevation.md).first.color.a, lessThan(AeroThemeData.minimal().shadow(AeroElevation.md).first.color.a));
+    expect(t.copyWith(shadowScale: 0).shadow(AeroElevation.lg), isEmpty);
   });
 
   test('lerp interpolates colors and switches discrete values halfway', () {

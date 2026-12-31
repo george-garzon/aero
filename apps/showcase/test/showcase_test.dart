@@ -99,6 +99,8 @@ void main() {
         120,
         scrollable: find.descendant(of: find.byType(SeatList), matching: find.byType(Scrollable)).first,
       );
+      await tester.ensureVisible(find.text('Seat 28F'));
+      await frames(tester);
       expect(tester.getBottomLeft(find.text('Seat 28F')).dy, lessThan(844));
       await tester.scrollUntilVisible(
         find.text('Seat 21F'),

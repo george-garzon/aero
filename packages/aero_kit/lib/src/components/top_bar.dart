@@ -272,7 +272,7 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.typography
-                .textStyle(color: fg, size: AeroTextSize.lg)
+                .textStyle(color: fg, size: AeroTextSize.base)
                 .copyWith(fontWeight: theme.typography.strongWeight),
           );
           title = Opacity(opacity: inlineOpacity, child: title);
@@ -284,9 +284,15 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
         final Widget row = SizedBox(
           height: barH,
           child: Padding(
-            padding: EdgeInsetsDirectional.only(start: widget.leading == null ? 8 : 4, end: 4),
+            padding: EdgeInsetsDirectional.only(start: 8, end: v == AeroTopBarStyle.floating ? 4 : 8),
             child: NavigationToolbar(
-              leading: widget.leading,
+              leading: widget.leading == null
+                  ? null
+                  : _BarButtons(
+                      // Glass does not go on glass, or on a painted bar.
+                      glass: v != AeroTopBarStyle.floating && fill == null && widget.glass != AeroTopBarGlass.never,
+                      child: widget.leading!,
+                    ),
               middle: title,
               trailing: widget.actions.isEmpty
                   ? null
@@ -355,6 +361,7 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
           );
         }
 
+        final barBottom = safeTop + barH + largeH;
         final Widget content = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -364,16 +371,23 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
         return _theme(
           fg,
           Stack(
+            clipBehavior: Clip.none,
             children: [
               if (solid != null) Positioned.fill(child: ColoredBox(color: solid)),
               if (glassOpacity > 0.001)
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: glassOpacity,
-                    child: const AeroGlass(shadow: false),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: -_softEdge,
+                  child: AeroSoftEdge(
+                    edge: AxisDirection.up,
+                    strength: glassOpacity,
+                    color: AeroColor.background,
+                    hold: math.max(0, (barBottom - 12) / (barBottom + _softEdge)),
                   ),
                 ),
-              if (hairline > 0.001)
+              if (solid != null && hairline > 0.001)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -401,6 +415,21 @@ class _AeroTopBarState extends State<AeroTopBar> with SingleTickerProviderStateM
   }
 }
 
+/// How far the blur of a bar reaches past it, so it ends without a line.
+const double _softEdge = 28;
+
+/// Tells the back button whether to bring its own glass.
+class _BarButtons extends InheritedWidget {
+  const _BarButtons({required this.glass, required super.child});
+
+  final bool glass;
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_BarButtons>()?.glass ?? false;
+
+  @override
+  bool updateShouldNotify(_BarButtons old) => old.glass != glass;
+}
+
 class _AeroBackButton extends StatelessWidget {
   const _AeroBackButton({super.key, this.onPressed, required this.semanticLabel});
 
@@ -411,10 +440,11 @@ class _AeroBackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = AeroTheme.of(context);
     final apple = theme.platform == TargetPlatform.iOS || theme.platform == TargetPlatform.macOS;
+    final glass = _BarButtons.of(context);
     return AeroIconButton(
       icon: Builder(
         builder: (context) => CustomPaint(
-          size: const Size.square(22),
+          size: Size.square(glass ? 18 : 22),
           painter: _BackPainter(
             color: IconTheme.of(context).color ?? theme.colors.accent,
             chevron: apple,
@@ -423,7 +453,9 @@ class _AeroBackButton extends StatelessWidget {
         ),
       ),
       semanticLabel: semanticLabel,
-      variant: AeroButtonVariant.ghost,
+      variant: glass ? AeroButtonVariant.glass : AeroButtonVariant.ghost,
+      className: glass ? 'rounded-full' : null,
+      size: glass ? AeroButtonSize.sm : AeroButtonSize.md,
       haptic: AeroHaptic.none,
       onPressed: onPressed ?? () => Navigator.maybeOf(context)?.maybePop(),
     );

@@ -39,7 +39,9 @@ class _RefreshInboxDemoState extends State<RefreshInboxDemo> {
           AeroIconButton(
             icon: const Icon(Icons.refresh_rounded),
             semanticLabel: 'Refresh',
-            variant: AeroButtonVariant.ghost,
+            variant: AeroButtonVariant.glass,
+            size: AeroButtonSize.sm,
+            className: 'rounded-full',
             onPressed: () => refresher.currentState?.refresh(),
           ),
         ],

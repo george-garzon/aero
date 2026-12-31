@@ -29,7 +29,7 @@
               "required": ["source", "target"],
               "properties": {
                 "source": { "type": "string", "description": "Relative to the repository root. No '..', no backslashes." },
-                "target": { "type": "string", "pattern": "\\.dart$", "description": "Relative to the app's Aero directory (lib/aero)." }
+                "target": { "type": "string", "pattern": "\\.(dart|frag)$", "description": "Relative to the app's Aero directory (lib/aero). A .frag file is a fragment shader the app must list under flutter: shaders: in pubspec.yaml." }
               }
             }
           },

@@ -52,10 +52,10 @@ void main() {
           ],
         ),
       )));
-      expect(find.text('NOTIFICATIONS'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('Alerts arrive even when the app is closed.'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
-      final data = tester.getSemantics(find.text('NOTIFICATIONS')).getSemanticsData();
+      final data = tester.getSemantics(find.text('Notifications')).getSemanticsData();
       expect(data.flagsCollection.isHeader, isTrue);
       expect(data.label, 'Notifications');
       handle.dispose();

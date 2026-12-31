@@ -1,0 +1,82 @@
+/* An iPhone 18 Pro drawn in CSS. Its screen is 402 × 874 points (1206 × 2622 pixels at 3×), from
+   Apple's published specs. The body and the smaller Dynamic Island are drawn to look right beside
+   that screen; Apple does not publish their sizes in points. `--pt` is one point of the screen. */
+.iphone {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 434 / 906;
+}
+.iphone-body {
+  --pt: calc(100cqw / 434);
+  position: absolute;
+  inset: 0;
+  border-radius: calc(78 * var(--pt));
+  background: linear-gradient(100deg, #d9dade, #8f9198 9%, #c6c8cd 22%, #a3a5ac 50%, #cfd0d5 80%, #878991 93%, #dcdde1);
+  box-shadow: inset 0 0 calc(2 * var(--pt)) rgb(0 0 0 / 0.5), var(--iphone-shadow, 0 30px 50px -20px rgb(16 38 71 / 0.35));
+}
+[data-theme='dark'] .iphone-body {
+  background: linear-gradient(100deg, #7b7d85, #3e4046 9%, #63656c 22%, #4a4c53 50%, #6b6d75 80%, #383a40 93%, #80828a);
+}
+/* The black glass between the metal and the picture. */
+.iphone-body::before {
+  content: '';
+  position: absolute;
+  inset: calc(4 * var(--pt));
+  border-radius: calc(74 * var(--pt));
+  background: #050506;
+}
+.iphone-key {
+  position: absolute;
+  width: calc(4 * var(--pt));
+  background: linear-gradient(90deg, #7d7f86, #b9bbc1);
+}
+.iphone-key[data-side='left'] { left: calc(-3 * var(--pt)); border-radius: calc(2 * var(--pt)) 0 0 calc(2 * var(--pt)); }
+.iphone-key[data-side='right'] { right: calc(-3 * var(--pt)); border-radius: 0 calc(2 * var(--pt)) calc(2 * var(--pt)) 0; scale: -1 1; }
+[data-theme='dark'] .iphone-key { background: linear-gradient(90deg, #2f3136, #5c5e65); }
+.iphone-screen {
+  position: absolute;
+  inset: calc(16 * var(--pt));
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: calc(62 * var(--pt));
+  background: var(--iphone-screen, var(--background));
+  color: var(--iphone-ink, var(--foreground));
+}
+.iphone-screen > img { display: block; width: 100%; height: 100%; }
+/* Clock, island, signal and battery over the 62 points an app keeps clear. */
+.iphone-status {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: calc(62 * var(--pt));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(4 * var(--pt)) calc(34 * var(--pt)) 0 calc(56 * var(--pt));
+  font: 600 calc(17 * var(--pt)) / 1 -apple-system, system-ui, var(--font-sans);
+  pointer-events: none;
+}
+.iphone-status::before {
+  content: '';
+  position: absolute;
+  top: calc(14 * var(--pt));
+  left: 50%;
+  width: calc(96 * var(--pt));
+  height: calc(35 * var(--pt));
+  translate: -50% 0;
+  border-radius: 99px;
+  background: #000;
+}
+.iphone-status svg { width: calc(70 * var(--pt)); height: calc(14 * var(--pt)); }
+.iphone-home {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(8 * var(--pt));
+  left: 50%;
+  width: calc(139 * var(--pt));
+  height: calc(5 * var(--pt));
+  translate: -50% 0;
+  border-radius: 99px;
+  background: currentColor;
+  pointer-events: none;
+}

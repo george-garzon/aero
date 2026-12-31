@@ -15,16 +15,24 @@ echo "== aero init";            aero init
 echo "== aero add (dry run)";   aero add dialog --dry-run
 echo "== aero add dialog";      aero add dialog   # pulls in button
 echo "== aero add";             aero add card tabs bottom-sheet badge switch checkbox input skeleton toast nav-bar area-chart
+# What the CLI asks for: list the glass shader so Flutter compiles it.
+printf '\n  shaders:\n    - lib/aero/core/aero_glass.frag\n' >> "$app/pubspec.yaml"
 echo "== aero list";            aero list
 echo "== aero doctor";          aero doctor
 
 mkdir -p "$app/test"
 cat > "$app/test/installed_test.dart" <<'DART'
+import 'dart:ui' as ui;
+
 import 'package:aero_e2e_app/aero/aero.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('the glass shader is bundled and loads', (tester) async {
+    expect(await tester.runAsync(AeroGlass.precacheLiquid), isTrue);
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
   testWidgets('installed components work', (tester) async {
     var taps = 0;
     var on = false;
@@ -48,5 +56,5 @@ void main() {
 }
 DART
 echo "== flutter analyze"; (cd "$app" && flutter analyze)
-echo "== flutter test";    (cd "$app" && flutter test)
+echo "== flutter test";    (cd "$app" && flutter test && flutter test --enable-impeller)
 echo "E2E OK: $app"

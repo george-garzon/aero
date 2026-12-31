@@ -1,0 +1,162 @@
+/* The homepage only. Big two-tone headlines with rendered objects in the line, tilted phones on a
+   pale band, floating cards. Everything sits inside the site's frame (rails, dividers, rivets). */
+@import '@fontsource-variable/google-sans-flex/rond.css';
+
+/* Google Sans Flex's widths on a local font, so headlines do not move when the web font arrives. */
+@font-face {
+  font-family: 'Google Sans Flex Fallback';
+  src: local('Arial Bold'), local('Arial');
+  font-weight: 700;
+  size-adjust: 101%;
+}
+
+.home {
+  --home-half: #73757c;
+  --home-band: #eef4ff;
+  --home-pill: #f0f1f3;
+  --home-pill-ink: #494e57;
+  --home-pill-hover: #e4e6ea;
+  --home-card: #ffffff;
+  --home-card-shadow: 0 16px 35px -10px rgb(16 38 71 / 0.22), 0 2px 6px rgb(21 40 59 / 0.05);
+  --home-object-shadow: drop-shadow(0 18px 16px rgb(20 33 68 / 0.16));
+  --home-phone-shadow: 0 40px 60px -18px rgb(16 38 71 / 0.3);
+  --home-square: #075fc7;
+  --home-square-empty: #eceef2;
+  --home-ease: cubic-bezier(0.19, 1, 0.22, 1);
+}
+[data-theme='dark'] .home {
+  --home-half: #868a94;
+  --home-band: #0c1730;
+  --home-pill: #17191e;
+  --home-pill-ink: #b4b8c1;
+  --home-pill-hover: #21242b;
+  --home-card: #191c22;
+  --home-card-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  --home-object-shadow: drop-shadow(0 18px 18px rgb(0 0 0 / 0.55));
+  --home-phone-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), 0 40px 90px -10px rgb(38 98 255 / 0.28);
+  --home-square: #5b9bff;
+  --home-square-empty: #15181e;
+}
+
+.home-band { background: linear-gradient(var(--background), var(--home-band) 38%, var(--home-band) 62%, var(--background)); }
+/* On the band, pills are white rather than grey. */
+.home-band { --home-pill: #ffffff; --home-pill-hover: #f3f6fb; }
+[data-theme='dark'] .home-band { --home-pill: #1a2336; --home-pill-hover: #243049; }
+.home-clip { overflow-x: clip; }
+
+/* Headlines */
+.home-h1, .home-h2 {
+  font-family: 'Google Sans Flex Variable', 'Google Sans Flex Fallback', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  /* Softens the ends of the strokes, about halfway to fully round. */
+  font-variation-settings: 'ROND' 50;
+  line-height: 1.01;
+  letter-spacing: -0.045em;
+  color: var(--foreground);
+  text-align: center;
+}
+.home-h1 { font-size: clamp(2rem, 11.2vw, 3.5rem); }
+.home-h2 { font-size: clamp(2rem, 10vw, 3.25rem); text-wrap: balance; }
+@media (width >= 40rem) {
+  .home-h1 { font-size: clamp(3rem, 8.4vw, 5.5rem); }
+  .home-h2 { font-size: clamp(3rem, 7vw, 4.5rem); }
+}
+.home-h1 em, .home-h2 em { font-style: normal; color: var(--home-half); }
+.home-keep { white-space: nowrap; }
+.home-inline {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin: -0.1em -0.02em -0.1em 0.15em;
+  vertical-align: -0.17em;
+  filter: var(--home-object-shadow);
+}
+.home-object { display: block; height: auto; filter: var(--home-object-shadow); }
+
+/* The one main action: a tall solid pill, lit along its top edge. It turns blue under the pointer. */
+.home-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 55px;
+  padding: 0 24px;
+  border-radius: 99px;
+  background: #111216;
+  color: #fff;
+  font: 600 17px / 1.5 -apple-system, BlinkMacSystemFont, var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  transition: scale 0.18s ease-out, opacity 0.18s ease-out, background-color 0.18s ease-out, color 0.18s ease-out;
+}
+.home-cta svg { width: 20px; height: 20px; }
+.home-cta:active { scale: 0.98; opacity: 0.85; }
+[data-theme='dark'] .home-cta { background: #f4f5f7; color: #111216; box-shadow: 0 4px 14px rgb(0 0 0 / 0.4), inset 0 1px 0 #fff; }
+@media (hover: hover) {
+  .home-cta:hover, [data-theme='dark'] .home-cta:hover { background: #287bff; color: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.28); }
+}
+
+/* Choice pills */
+.home-pill {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--home-pill);
+  color: var(--home-pill-ink);
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: -0.015em;
+}
+.home-pill:hover { background: var(--home-pill-hover); }
+.home-pill[aria-selected='true'], .home-pill[aria-pressed='true'] { background: var(--foreground); color: var(--background); }
+
+.home-phone { --iphone-shadow: var(--home-phone-shadow); --iphone-screen: #f3f5f7; --iphone-ink: #14151a; }
+
+/* Three phones that trade places as the pills change. Transitions retarget from where they are. */
+.phones { --w: 210px; position: relative; height: calc(var(--w) * 906 / 434 + 24px); }
+.phones .slot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--w);
+  margin-left: calc(var(--w) / -2);
+  transform-origin: 50% 60%;
+  transition: transform 0.8s var(--home-ease), opacity 0.4s ease, filter 0.4s ease;
+}
+.slot[data-at='center'] { z-index: 3; }
+.slot[data-at='left'] { z-index: 2; transform: translate(-62%, 5%) rotate(-9deg) scale(0.82); }
+.slot[data-at='right'] { z-index: 2; transform: translate(62%, 5%) rotate(9deg) scale(0.82); }
+.slot[data-at='out'] { z-index: 1; opacity: 0; transform: translateY(6%) scale(0.7); }
+@media (width >= 40rem) {
+  .phones { --w: 250px; }
+  .slot[data-at='left'] { transform: translate(-92%, 5%) rotate(-9deg) scale(0.85); }
+  .slot[data-at='right'] { transform: translate(92%, 5%) rotate(9deg) scale(0.85); }
+}
+@media (width >= 64rem) { .phones { --w: 300px; } }
+
+.home-card { border-radius: 18px; background: var(--home-card); box-shadow: var(--home-card-shadow); color: var(--foreground); }
+
+/* FAQ: hairline rows on native disclosure. */
+.faq summary { list-style: none; cursor: pointer; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq .plus { transition: rotate 0.2s var(--ease-out); }
+.faq details[open] .plus { rotate: 45deg; }
+
+.squares i { display: block; aspect-ratio: 1; border-radius: 25%; background: color-mix(in srgb, var(--home-square) var(--s, 0%), var(--home-square-empty)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Below the fold, devices rise 24px as they arrive (see useRise). */
+  [data-rise] { transition: opacity 0.7s var(--home-ease), translate 0.7s var(--home-ease); }
+  [data-rise='wait'] { opacity: 0; translate: 0 24px; }
+  /* Loose objects drift and turn with the scroll, where the browser can tie them to it. */
+  @supports (animation-timeline: view()) {
+    .drift { animation: drift linear both; animation-timeline: view(); }
+    @keyframes drift {
+      from { translate: 0 var(--drift, 50px); rotate: -13deg; }
+      to { translate: 0 calc(var(--drift, 50px) * -1); rotate: 8deg; }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home *, .home *::before { transition: none !important; }
+}

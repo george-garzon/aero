@@ -27,6 +27,15 @@ export const DEMOS = {
   'area-chart-gradient': 'apps/showcase/lib/demos/area_chart_gradient.dart',
   'area-chart-axes': 'apps/showcase/lib/demos/area_chart_axes.dart',
   'glass-surfaces': 'apps/showcase/lib/demos/glass_surfaces.dart',
+  'switch-glass': 'apps/showcase/lib/demos/switch_glass.dart',
+  'checkbox-glass': 'apps/showcase/lib/demos/checkbox_glass.dart',
+  'slider-glass': 'apps/showcase/lib/demos/slider_glass.dart',
+  'chips-glass': 'apps/showcase/lib/demos/chips_glass.dart',
+  'stepper-glass': 'apps/showcase/lib/demos/stepper_glass.dart',
+  'toggle-group-glass': 'apps/showcase/lib/demos/toggle_group_glass.dart',
+  'select-glass': 'apps/showcase/lib/demos/select_glass.dart',
+  'stat-glass': 'apps/showcase/lib/demos/stat_glass.dart',
+  'glass-split': 'apps/showcase/lib/demos/glass_split.dart',
   'glass-map': 'apps/showcase/lib/demos/glass_map.dart',
   'badge-variants': 'apps/showcase/lib/demos/badge_variants.dart',
   'switch-settings': 'apps/showcase/lib/demos/switch_settings.dart',
@@ -83,6 +92,19 @@ export const DEMOS = {
   'dialog-async': 'apps/showcase/lib/demos/dialog_async.dart',
   'dialog-full-screen': 'apps/showcase/lib/demos/dialog_full_screen.dart',
   'toast-loading': 'apps/showcase/lib/demos/toast_loading.dart',
+  'icon-tile-hues': 'apps/showcase/lib/demos/icon_tile_hues.dart',
+  'section-header-variants': 'apps/showcase/lib/demos/section_header_variants.dart',
+  'activity-grid-habit': 'apps/showcase/lib/demos/activity_grid_habit.dart',
+  'week-strip-journal': 'apps/showcase/lib/demos/week_strip_journal.dart',
+  'day-dots-streak': 'apps/showcase/lib/demos/day_dots_streak.dart',
+  'entry-table-sets': 'apps/showcase/lib/demos/entry_table_sets.dart',
+  'session-bar-timer': 'apps/showcase/lib/demos/session_bar_timer.dart',
+  'toolbar-session': 'apps/showcase/lib/demos/toolbar_session.dart',
+  'nav-bar-detached': 'apps/showcase/lib/demos/nav_bar_detached.dart',
+  'stat-goal': 'apps/showcase/lib/demos/stat_goal.dart',
+  'area-chart-pace': 'apps/showcase/lib/demos/area_chart_pace.dart',
+  'bar-chart-goal': 'apps/showcase/lib/demos/bar_chart_goal.dart',
+  logbook: 'apps/showcase/lib/screens/logbook/logbook_app.dart',
 }
 
 function fail(msg) {
@@ -106,11 +128,15 @@ for (const item of registry.items) {
   for (const ex of item.examples ?? []) if (!(ex in DEMOS)) fail(`registry item "${item.id}" names unknown example "${ex}".`)
 }
 
+// Demos marked `fullBleed` are whole screens; the site previews those in a phone.
+const demoList = readFileSync(join(repo, 'apps/showcase/lib/demos/demos.dart'), 'utf8')
+const screens = new Set(demoList.split(/^  Demo\('/m).slice(1).filter((d) => d.includes('fullBleed: true')).map((d) => d.slice(0, d.indexOf("'"))))
+
 const demos = {}
 for (const [id, file] of Object.entries(DEMOS)) {
   const p = join(repo, file)
   if (!existsSync(p)) fail(`Demo "${id}" expects ${file}, which does not exist.`)
-  demos[id] = { id, file, source: readFileSync(p, 'utf8').replace(/\r\n/g, '\n') }
+  demos[id] = { id, file, phone: screens.has(id), source: readFileSync(p, 'utf8').replace(/\r\n/g, '\n') }
 }
 
 // Component source files, for the manual-install fallback and the /r/*.json items.

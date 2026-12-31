@@ -1,15 +1,17 @@
-import type { CSSProperties } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 
-import { CATALOG, REPO_URL } from '@/content'
+import { CATALOG, REGISTRY, REPO_URL, installOrder } from '@/content'
 
-import { FrameSection, column } from './chrome'
+import { column } from './chrome'
 import { CodeBlock, CopyButton } from './code'
+import { Coded, Floating, HomeSection, Lead, Phone, ScreenGroup, SpringSheet, With, useRise } from './home'
 import { ArrowRight, GitHub } from './icons'
 import { LivePreview } from './preview'
 import { Link } from './router'
 
 const at = (d: number) => ({ '--d': `${d}s` }) as CSSProperties
-const h2 = 'text-[30px] leading-[1.08] font-semibold tracking-[-0.035em] text-balance text-foreground sm:text-[44px]'
+const quiet = 'press inline-flex h-[55px] items-center gap-2 rounded-full bg-[var(--home-pill)] px-6 text-body font-medium text-[var(--home-pill-ink)] hover:bg-[var(--home-pill-hover)]'
+const link = 'text-foreground underline decoration-border-strong underline-offset-4 hover:decoration-foreground'
 
 const SETUP = 'dart pub global activate --source path packages/aero_cli'
 
@@ -22,125 +24,246 @@ const USAGE = `AeroBox(
   ],
 ).animateIn(slide: 12)`
 
-const STEPS = [
+const CLI = `# aero.json and the core
+aero init
+
+# the files, and the files they need
+aero add button tabs
+
+# your copy against the registry
+aero diff button`
+
+const VARIANTS = ['dark:', 'ios:', 'android:', 'md:', 'pressed:', 'focus:', 'disabled:']
+
+// One square per registry item, tinted by how many items it brings along.
+const SQUARES = REGISTRY.items
+  .map((item) => ({ id: item.id, depth: installOrder(item.id).length }))
+  .map((s) => ({ ...s, shade: Math.min(100, 14 + (s.depth - 1) * 21) }))
+
+const FAQ: { q: string; a: ReactNode }[] = [
   {
-    fig: 'Style',
-    title: 'Utilities that resolve to Dart',
-    body: 'Write `bg-surface rounded-2xl p-4 dark:bg-elevated` or the typed AeroStyle it parses to. Variants for dark mode, iOS and Android, breakpoints and press states.',
+    q: 'Is Aero ready for production?',
+    a: 'Not yet. It is a 0.1.0-dev preview: everything works from the repository, nothing is on pub.dev, and APIs will change before a release. It has not been measured on physical iOS or Android devices, so we make no performance claims.',
   },
   {
-    fig: 'Motion',
-    title: 'Springs you can interrupt',
-    body: 'Press feedback, sliding thumbs and sheets settle on springs that keep their velocity when retargeted, and step aside for reduced motion.',
+    q: 'How is it different from a package?',
+    a: 'The `aero` command copies a component’s Dart file, and the files it needs, into your app. You read it, edit it and ship it like the rest of your code. If you would rather have a dependency, add `aero_kit` from git or a local path.',
   },
   {
-    fig: 'Registry',
-    title: 'Source you own',
-    body: '`aero add button` copies the file into your app. Edit it freely; `aero diff` shows what changed, and nothing is overwritten without asking.',
+    q: 'What happens to my edits when a component changes?',
+    a: 'They stay. `aero diff` shows how your copy differs from the registry, and `aero add` stops instead of replacing a file you changed, unless you pass `--overwrite`.',
+  },
+  {
+    q: 'Which platforms does it run on?',
+    a: 'iOS and Android are the primary targets. The web is supported, and the previews on this site are a Flutter web build. macOS, Windows and Linux work, without tuning of their own yet. You need Flutter 3.44 or newer.',
+  },
+  {
+    q: 'Can I change how it looks?',
+    a: 'Yes. Pick a preset (minimal, native or logbook, each in light and dark), set an accent, or change any token. Components ask the theme for colours, so one change reaches all of them. Class strings and `style:` adjust a single widget.',
+  },
+  {
+    q: 'Does it use native iOS or Android views?',
+    a: 'No. Flutter draws every component. The native preset approximates each platform’s styling. The glass is modelled on iOS but drawn by Aero’s own shader, not Apple’s Liquid Glass.',
+  },
+  {
+    q: 'What does it cost, and what does it depend on?',
+    a: 'It is free under the MIT licence, and it depends only on the Flutter SDK. There is no account, no hosted service and no telemetry.',
   },
 ]
 
 export function Landing() {
+  const main = useRef<HTMLElement>(null)
+  useRise(main)
   return (
-    <main id="content" tabIndex={-1} className="outline-none">
-      <section aria-labelledby="hero-title">
-        <div className={`${column} grid grid-cols-1 items-center gap-12 px-5 pt-16 pb-20 sm:px-10 md:pt-24 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16 lg:pb-28`}>
-          <div className="flex min-w-0 flex-col items-start">
-            <p className="enter font-mono text-caption text-muted-foreground" style={at(0.05)}>
-              Open source · MIT · Preview
-            </p>
-            <h1 id="hero-title" className="enter mt-5 text-[64px] leading-[0.95] font-semibold tracking-[-0.055em] text-foreground sm:text-[96px]" style={at(0.15)}>
-              Aero
-            </h1>
-            <p className="enter mt-3 text-[28px] leading-[1.1] font-medium tracking-[-0.03em] text-foreground sm:text-[40px]" style={at(0.25)}>
-              Flutter, refined.
-            </p>
-            <p className="enter mt-6 max-w-[38ch] text-lead text-muted-foreground sm:text-[19px]" style={at(0.35)}>
-              Beautiful mobile interfaces. Effortless styling. Fluid motion.
-            </p>
-            <div className="enter mt-9 flex flex-wrap gap-2.5" style={at(0.45)}>
-              <Link to="/docs/installation" className="press inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-ui font-medium text-background hover:opacity-90">
-                Get started <ArrowRight width={14} height={14} />
-              </Link>
-              <Link to="/docs/components" className="press inline-flex h-11 items-center rounded-full border border-border-strong px-5 text-ui font-medium text-foreground hover:bg-muted">
-                Explore components
-              </Link>
-              <a href={REPO_URL} target="_blank" rel="noreferrer" className="press inline-flex h-11 items-center gap-2 rounded-full px-4 text-ui font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-                <GitHub /> GitHub
-              </a>
-            </div>
-            <div className="enter mt-10 flex w-full max-w-[460px] items-center justify-between gap-3 rounded-xl border border-border bg-code py-1.5 pr-1.5 pl-4" style={at(0.55)}>
-              <code className="min-w-0 truncate font-mono text-caption text-muted-foreground">
-                <span className="text-faint select-none">$ </span>
-                {SETUP}
-              </code>
-              <CopyButton text={SETUP} label="Copy setup command" />
-            </div>
+    <main ref={main} id="content" tabIndex={-1} className="home outline-none">
+      <section aria-labelledby="hero-title" className="home-band home-clip">
+        <div className={`${column} px-4 pt-14 pb-20 text-center sm:px-10 md:pt-20 md:pb-28`}>
+          <p className="enter text-body-sm text-muted-foreground" style={at(0.05)}>
+            Aero · Flutter, refined.
+          </p>
+          <h1 id="hero-title" className="home-h1 enter mt-5" style={at(0.12)}>
+            <With object="roller" eager tilt={8}>Styling</With> <span className="home-keep">& <With object="spring" eager tilt={0}>motion</With></span>
+            <em className="block">for Flutter apps.</em>
+          </h1>
+          <p className="enter mx-auto mt-6 max-w-[50ch] text-body text-balance text-muted-foreground sm:text-lead" style={at(0.22)}>
+            {CATALOG.length} mobile components, utility classes that resolve to typed Dart, and springs you can interrupt. Add what you need and keep the source.
+          </p>
+          <div className="enter mt-8 flex flex-wrap justify-center gap-2" style={at(0.3)}>
+            <Link to="/docs/installation" className="home-cta">
+              Get started <ArrowRight />
+            </Link>
+            <Link to="/docs/components" className={quiet}>
+              Explore components
+            </Link>
           </div>
-          <div className="enter w-full min-w-0 lg:w-[420px]" style={at(0.4)}>
-            <div className="overflow-hidden rounded-2xl border border-border">
-              <LivePreview demo="travel-dashboard" instance="landing" phone height={680} />
+          <div className="enter mx-auto mt-6 flex w-full max-w-[530px] items-center justify-between gap-3 rounded-2xl border border-border bg-surface py-1.5 pr-1.5 pl-4" style={at(0.36)}>
+            <code className="min-w-0 truncate font-mono text-caption text-muted-foreground">
+              <span className="text-faint select-none">$ </span>
+              {SETUP}
+            </code>
+            <CopyButton text={SETUP} label="Copy setup command" />
+          </div>
+          <p className="enter mt-3 text-caption text-balance text-faint" style={at(0.36)}>
+            Open source, MIT. A 0.1.0-dev preview: run it from a checkout.
+          </p>
+
+          <div className="enter relative mx-auto mt-16 w-[240px] text-left sm:w-[310px]" style={at(0.44)}>
+            <div className="rotate-[-7deg]">
+              <Phone screen="home" eager />
             </div>
-            <p className="mt-3 text-center text-caption text-faint">The travel dashboard from the showcase, running as Flutter web. Fictional data.</p>
+            <div className="home-card absolute top-[21%] left-[-14%] z-[5] rotate-[-9deg] px-4 py-3 sm:left-[-70%] sm:px-6 sm:py-5">
+              <p className="font-mono text-micro whitespace-nowrap sm:text-body">
+                <span className="text-faint select-none">$ </span>aero add session-bar
+              </p>
+            </div>
+            <div className="home-card absolute right-[-15%] bottom-[23%] z-[5] flex rotate-[6deg] items-center gap-3 px-4 py-3 sm:right-[-62%] sm:px-6 sm:py-4">
+              <img src="/home/check.webp" alt="" width={480} height={480} className="size-7 sm:size-9" />
+              <p className="text-body-sm font-semibold tracking-[-0.03em] whitespace-nowrap sm:text-[19px]">Yours to edit</p>
+            </div>
+            <Floating object="plane" className="top-[-3%] right-[-30%] w-[90px] sm:right-[-64%] sm:w-[170px]" drift={40} />
+            <Floating object="toggle" className="bottom-[6%] left-[-26%] w-[96px] sm:left-[-68%] sm:w-[164px]" />
           </div>
         </div>
       </section>
 
-      <FrameSection inner="px-6 pt-20 pb-24 sm:pt-24" label="Components">
-        <p className="mx-auto max-w-[30ch] text-center text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-balance sm:text-[32px]">
-          <span className="text-foreground">A small set, made carefully.</span> <span className="text-muted-foreground">Each one tested for touch, keyboard and screen readers.</span>
+      <HomeSection label="Components" className="pt-24 pb-20 md:pt-32 md:pb-28">
+        <h2 className="home-h2">
+          <With object="toggle" tilt={-6}>Components</With> <em className="max-sm:block">for whole screens.</em>
+        </h2>
+        <ScreenGroup />
+        <p className="mx-auto mt-14 max-w-[56ch] text-center text-body-sm text-balance text-muted-foreground">
+          Three screens from Logbook, a demo app in the showcase, built only from Aero components in the logbook preset. The data is made up. <Link to="/docs/screens/logbook" className={link}>See how it is put together</Link>.
         </p>
-        <ul className="mx-auto mt-10 flex max-w-[52rem] flex-wrap justify-center gap-x-6 gap-y-2 text-body text-muted-foreground">
+      </HomeSection>
+
+      <HomeSection label="All components" className="py-20 md:py-24">
+        <p className="mx-auto max-w-[34ch] text-center text-[22px] leading-[1.25] font-medium tracking-[-0.02em] text-balance sm:text-[28px]">
+          {CATALOG.length} so far. <span className="text-muted-foreground">Each one is tested for touch targets, keyboard use and screen reader semantics.</span>
+        </p>
+        <ul className="mx-auto mt-9 flex max-w-[60rem] flex-wrap justify-center gap-x-5 gap-y-0.5 text-body text-muted-foreground">
           {CATALOG.map((p) => (
             <li key={p.path}>
-              <Link to={p.path} className="transition-colors duration-150 hover:text-foreground">{p.title}</Link>
+              <Link to={p.path} className="inline-block py-1 transition-colors duration-150 hover:text-foreground">{p.title}</Link>
             </li>
           ))}
-          <li>
-            <Link to="/docs/components" className="inline-flex items-center gap-1 text-foreground">
-              All components <ArrowRight width={14} height={14} />
-            </Link>
-          </li>
         </ul>
-        <p className="mt-6 text-center text-caption text-faint">Inputs, navigation bar, dialogs, toasts, charts and more are planned.</p>
-      </FrameSection>
+        <p className="mt-7 text-center text-body">
+          <Link to="/docs/components" className="inline-flex items-center gap-1 font-medium text-foreground">
+            All components <ArrowRight width={14} height={14} />
+          </Link>
+        </p>
+      </HomeSection>
 
-      <FrameSection inner="px-6 py-24 sm:px-10 md:py-32" label="How it works">
-        <h2 className={`${h2} mx-auto max-w-[20ch] text-center`}>Style, motion and a registry, in one workflow.</h2>
-        <div className="mt-14 grid gap-12 md:mt-20 md:grid-cols-3 md:gap-8">
-          {STEPS.map((s) => (
-            <div key={s.fig} className="flex flex-col">
-              <p className="font-mono text-caption text-muted-foreground">{s.fig}</p>
-              <p className="mt-4 text-lead font-medium tracking-[-0.01em] text-foreground">{s.title}</p>
-              <p className="mt-2 max-w-[36ch] text-body text-pretty text-muted-foreground">
-                {s.body.split(/(`[^`]+`)/).map((x, i) =>
-                  x.startsWith('`') ? <code key={i} className="font-mono text-[0.88em] text-foreground">{x.slice(1, -1)}</code> : x,
-                )}
-              </p>
-            </div>
+      <HomeSection label="Motion" band className="py-24 md:py-32">
+        <h2 className="home-h2">
+          Motion <em className="max-sm:block">you can interrupt.</em>
+        </h2>
+        <Lead>Change your mind halfway: press another height while the sheet is still moving. It turns around with the speed it had. Under reduced motion it goes straight there.</Lead>
+        <SpringSheet />
+      </HomeSection>
+
+      <HomeSection label="Styling" className="py-24 md:py-32">
+        <h2 className="home-h2">
+          <With object="roller" tilt={10}>Classes in,</With> <em className="home-keep max-sm:block">Dart out.</em>
+        </h2>
+        <Lead>
+          <Coded text="Write `bg-surface rounded-2xl p-4`, or the typed `AeroStyle` it parses to. Colours are roles, so dark mode and a new preset need no extra work." />
+        </Lead>
+        <ul aria-label="Some of the variants" className="mt-6 flex flex-wrap justify-center gap-1.5">
+          {VARIANTS.map((v) => (
+            <li key={v} className="rounded-full bg-[var(--home-pill)] px-3 py-1.5 font-mono text-caption text-[var(--home-pill-ink)]">{v}</li>
           ))}
-        </div>
-        <div className="mx-auto mt-16 max-w-[720px]">
+        </ul>
+        <div className="mx-auto mt-10 max-w-[720px]" data-rise>
           <CodeBlock code={USAGE} lang="dart" title="stat_card.dart" />
         </div>
-      </FrameSection>
+        <p className="mt-6 text-center text-body-sm">
+          <Link to="/docs/styling" className={link}>The full styling grammar</Link>
+        </p>
+      </HomeSection>
 
-      <FrameSection inner="px-6 py-24 sm:px-10 md:py-28" label="Open source">
-        <div className="mx-auto flex max-w-[40rem] flex-col items-center gap-5 text-center">
-          <h2 className={h2}>Open source, from the first commit.</h2>
-          <p className="max-w-[48ch] text-lead text-pretty text-muted-foreground">
-            MIT licensed. No hosted service, no account, no telemetry. The docs ship <a href="/llms.txt" className="text-foreground underline decoration-border-strong underline-offset-4">llms.txt</a> and per-page Markdown so coding agents use Aero correctly.
-          </p>
-          <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-            <a href={REPO_URL} target="_blank" rel="noreferrer" className="press inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-ui font-medium text-background hover:opacity-90">
+      <HomeSection label="Registry" band className="py-24 md:py-32">
+        <h2 className="home-h2">
+          <With object="cubes" tilt={4}>Own</With> <em className="home-keep max-sm:block">the source.</em>
+        </h2>
+        <Lead>
+          <Coded text="`aero add button` copies the file into your app. Edit it freely: `aero diff` shows what changed, and nothing is overwritten without asking." />
+        </Lead>
+        <div className="mx-auto mt-14 grid max-w-[980px] items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-0" data-rise>
+          <div className="home-card relative z-[1] mx-auto w-full max-w-[400px] p-5 sm:p-7 lg:rotate-[-4deg]">
+            <div aria-hidden className="squares grid grid-cols-10 gap-1.5">
+              {SQUARES.map((s) => (
+                <i key={s.id} style={{ '--s': `${s.shade}%` } as CSSProperties} />
+              ))}
+              {Array.from({ length: (10 - (SQUARES.length % 10)) % 10 }, (_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+            <p className="mt-5 text-body-sm text-pretty text-muted-foreground">
+              <span className="font-semibold text-foreground">{SQUARES.length} items, one square each.</span> The stronger the blue, the more of the others it is built from.
+            </p>
+          </div>
+          <div className="home-card overflow-hidden lg:-ml-6 lg:rotate-[2deg]">
+            <CodeBlock code={CLI} lang="bash" bare className="!bg-transparent px-2 py-4 lg:py-6 lg:pl-10" />
+          </div>
+        </div>
+      </HomeSection>
+
+      <HomeSection label="Live preview" className="py-24 md:py-32">
+        <h2 className="home-h2">
+          <With object="plane" tilt={0}>Try it</With> <em className="home-keep max-sm:block">right here.</em>
+        </h2>
+        <Lead>The travel dashboard from the showcase, running as Flutter web. Drag the sheet, pick a seat, switch the theme at the top of the page.</Lead>
+        <div className="mx-auto mt-12 max-w-[560px] overflow-hidden rounded-[22px] border border-border" data-rise>
+          <LivePreview demo="travel-dashboard" instance="landing" phone />
+        </div>
+        <p className="mt-3 text-center text-caption text-faint">Fictional data.</p>
+      </HomeSection>
+
+      <HomeSection label="Questions" className="py-24 md:py-32">
+        <div className="mx-auto max-w-[780px]">
+          <h2 className="home-h2 !text-left sm:!text-[60px]">A few questions.</h2>
+          <div className="faq mt-10 border-t border-border">
+            {FAQ.map((f) => (
+              <details key={f.q} className="border-b border-border">
+                <summary className="flex min-h-[72px] items-center justify-between gap-6 py-4 text-[17px] font-semibold tracking-[-0.02em] text-foreground sm:text-[19px]">
+                  {f.q}
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden className="plus shrink-0 text-muted-foreground">
+                    <path d="M8 2.5v11M2.5 8h11" />
+                  </svg>
+                </summary>
+                <p className="max-w-[62ch] pb-6 text-body text-pretty text-muted-foreground">{typeof f.a === 'string' ? <Coded text={f.a} /> : f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </HomeSection>
+
+      <HomeSection label="Open source" band className="pt-52 pb-44 md:py-48">
+        <Floating object="plane" className="top-[7%] left-[5%] w-[84px] sm:left-[9%] sm:w-[130px] lg:w-[160px]" />
+        <Floating object="toggle" className="top-[9%] right-[4%] w-[84px] sm:right-[10%] sm:w-[120px] lg:w-[150px]" drift={30} />
+        <Floating object="roller" className="bottom-[7%] left-[6%] w-[80px] sm:left-[14%] sm:w-[120px] lg:w-[150px]" drift={34} />
+        <Floating object="cubes" className="right-[6%] bottom-[7%] w-[88px] sm:right-[12%] sm:w-[130px] lg:w-[160px]" />
+        <div className="relative z-[5] mx-auto flex max-w-[46rem] flex-col items-center">
+          <h2 className="home-h2">
+            <With object="check" tilt={0}>Open source,</With> <em className="block">from the first commit.</em>
+          </h2>
+          <Lead className="max-w-[48ch]">
+            MIT licensed. The docs ship <a href="/llms.txt" className={link}>llms.txt</a> and a Markdown copy of every page, so coding agents use Aero correctly.
+          </Lead>
+          <div className="mt-8 flex flex-wrap justify-center gap-2">
+            <Link to="/docs/installation" className="home-cta">
+              Get started <ArrowRight />
+            </Link>
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className={quiet}>
               <GitHub /> Star on GitHub
             </a>
-            <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="press inline-flex h-11 items-center rounded-full border border-border-strong px-5 text-ui font-medium text-foreground hover:bg-muted">
+            <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className={quiet}>
               Contribute
             </a>
           </div>
         </div>
-      </FrameSection>
+      </HomeSection>
     </main>
   )
 }

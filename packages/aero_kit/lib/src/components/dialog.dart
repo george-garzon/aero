@@ -94,7 +94,8 @@ Future<T?> showAeroDialog<T>({
   final theme = AeroTheme.of(context);
   return Navigator.of(context, rootNavigator: useRootNavigator).push(
     AeroDialogRoute<T>(
-      scrim: theme.colors.scrim,
+      // Glass has to have some light to pass on.
+      scrim: theme.colors.scrim.withValues(alpha: theme.colors.scrim.a * 0.5),
       dismissible: dismissible,
       builder: (context) => AeroDialog<T>(
         title: title,
@@ -142,8 +143,15 @@ class AeroDialogRoute<T> extends PopupRoute<T> {
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
     final reduce = aeroReduceMotion(context);
-    final fade = CurvedAnimation(parent: animation, curve: Curves.easeOut, reverseCurve: Curves.easeIn);
-    if (reduce) return FadeTransition(opacity: fade, child: child);
+    if (reduce) {
+      return FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut, reverseCurve: Curves.easeIn),
+        child: child,
+      );
+    }
+    // Glass cannot read the page while it fades, so the fade is over quickly and
+    // the scale does the rest.
+    final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.35), reverseCurve: Curves.easeIn);
     final scale = Tween<double>(
       begin: 1.08,
       end: 1,
@@ -282,7 +290,7 @@ class _AeroDialogState<T> extends State<AeroDialog<T>> with SingleTickerProvider
         if (widget.message != null)
           Text(
             widget.message!,
-            style: theme.typography.textStyle(color: c.muted, size: AeroTextSize.sm),
+            style: theme.typography.textStyle(color: c.foreground.withValues(alpha: 0.78), size: AeroTextSize.sm),
           ),
         ?widget.content,
       ],
@@ -297,6 +305,11 @@ class _AeroDialogState<T> extends State<AeroDialog<T>> with SingleTickerProvider
               AeroButton(
                 widget.actions[i].label,
                 variant: widget.actions[i].variant,
+                className: 'rounded-full',
+                // A veil, so the glass carries on through the quiet action.
+                style: widget.actions[i].variant == AeroButtonVariant.secondary
+                    ? AeroStyle(background: AeroColor.foreground.withOpacity(0.08))
+                    : null,
                 expand: true,
                 loading: _busy == i,
                 onPressed: busy && _busy != i ? null : () => _run(i),
@@ -316,7 +329,7 @@ class _AeroDialogState<T> extends State<AeroDialog<T>> with SingleTickerProvider
       context,
       base: AeroStyle(
         glass: AeroGlassMaterial.thick,
-        radius: const AeroCorner.token(AeroRadius.xl2),
+        radius: const AeroCorner.value(34),
         padding: const AeroInsets(start: 22, end: 22, top: 22, bottom: 18),
         width: double.infinity,
       ),
