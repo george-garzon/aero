@@ -360,7 +360,14 @@ class _CrossfadeIcon extends StatefulWidget {
 }
 
 class _CrossfadeIconState extends State<_CrossfadeIcon> with SingleTickerProviderStateMixin {
-  late final AnimationController _t = AnimationController.unbounded(vsync: this, value: widget.active ? 1 : 0);
+  late final AnimationController _t;
+
+  // Not lazy: without an active icon, dispose would be the first to touch it.
+  @override
+  void initState() {
+    super.initState();
+    _t = AnimationController.unbounded(vsync: this, value: widget.active ? 1 : 0);
+  }
 
   @override
   void didUpdateWidget(_CrossfadeIcon old) {
