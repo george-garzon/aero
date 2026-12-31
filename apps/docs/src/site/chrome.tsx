@@ -69,10 +69,7 @@ export function Stage({ children, className = '' }: { children: ReactNode; class
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg viewBox="0 0 32 32" aria-hidden className="size-6">
-        <rect width="32" height="32" rx="8" fill="currentColor" />
-        <path d="M9 23 16 8l7 15M11.6 18h8.8" fill="none" stroke="var(--background)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <img src="/favicon.svg" alt="" width={24} height={24} className="size-6 shrink-0" />
       <span className="text-[17px] font-semibold tracking-[-0.03em]">Aero</span>
     </span>
   )

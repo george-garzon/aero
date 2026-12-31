@@ -15,5 +15,6 @@ First vertical slice. Experimental; nothing published.
 - Docs: prerender no longer corrupts code samples containing `$&` or `$'`; live previews work under `pnpm dev`.
 - Area Chart: natural, linear and step curves, stacked and expanded stacks, gradient fills, axes, a scrubbable tooltip and a legend; morphs on data changes. Ten examples in the showcase and docs.
 - Chart palette color roles `chart1`–`chart5` (`bg-chart-1`…), with defaults, in every preset.
+- An Aero app icon for the showcase (iOS, Android, web), also used as the docs favicon and logo. `apps/docs/scripts/render-icons.mjs` draws every size.
 - `aero` CLI: init, add, list, diff, doctor.
 - Showcase app with travel dashboard; docs site.
