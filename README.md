@@ -1,5 +1,7 @@
 # Aero
 
+![Aero, the mobile-first UI toolkit for Flutter: three phones showing a training log app built with it](docs/readme-hero.webp)
+
 **Flutter, refined.** An open-source, mobile-first UI toolkit for Flutter: semantic
 tokens, utility styling, fluid spring motion, and components you install as source
 you own.
